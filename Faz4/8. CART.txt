@@ -1,0 +1,16 @@
+Cart geçici veridir.
+    Customer Session
+        │
+        └── Cart
+                │
+                ├── Cart Item
+                ├── Cart Item
+                └── Cart Item
+Checkout gerçekleştiğinde:
+    Cart
+    ↓
+    Order
+oluşur. Cart ile Order birbirine karıştırılmayacak.
+
+Çünkü:
+    Cart değiştirilebilir, Order ise gerçekleşmiş ticari işlem kaydıdır.

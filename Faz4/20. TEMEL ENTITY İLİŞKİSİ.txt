@@ -1,0 +1,50 @@
+Şu aşamadaki ana model:
+TABLE
+ │
+ └── TABLE SESSION
+       │
+       ├── CUSTOMER SESSION
+       │      │
+       │      └── CART
+       │             └── CART ITEM
+       │
+       ├── ORDER
+       │    │
+       │    └── ORDER ITEM
+       │          │
+       │          ├── PRODUCT
+       │          └── PRODUCT OPTION
+       │
+       ├── ACCOUNT REQUEST
+       │
+       └── PAYMENT
+
+
+CATEGORY
+   │
+   └── PRODUCT
+         │
+         └── PRODUCT OPTION
+
+
+USER
+ │
+ └── ROLE
+
+
+ORDER ITEM
+    │
+    └── PREPARATION STATION
+
+
+ORDER / PAYMENT / ACCOUNT REQUEST
+             │
+             └── AUDIT LOG
+
+
+USER
+ │
+ └── NOTIFICATION
+
+
+ 

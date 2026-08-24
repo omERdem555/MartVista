@@ -1,0 +1,31 @@
+Notification sistemdeki gerçek olayın kendisi olmayacak.
+
+Örneğin:
+    Order created
+bir domain event.
+
+Bunun sonucunda:
+    Notification
+oluşabilir.
+
+Dolayısıyla:
+    Event
+    ↓
+    Notification
+    ↓
+    Target user
+şeklinde düşünmeliyiz.
+
+Notification:
+    id
+    recipient_user_id
+    type
+    title
+    message
+    is_read
+    created_at
+gibi alanlara sahip olabilir.
+
+FAZ 2 kararına göre:
+    Her ürün hazır olduğunda müşteriye ekstra notification gönderilmeyecek.
+Dolayısıyla notification sistemi yalnızca gerekli operasyonel bildirimleri taşıyacak.

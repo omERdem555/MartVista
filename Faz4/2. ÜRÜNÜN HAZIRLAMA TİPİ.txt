@@ -1,0 +1,24 @@
+FAZ 2'de verdiğin önemli karar:
+    Kola, su, gazoz gibi ürünler doğrudan garson tarafından servis edilebilir.
+Bu nedenle her ürünün bir Preparation Station bilgisi olacak.
+
+Temel olarak:
+| Station   | Açıklama                                  |
+| --------- | ----------------------------------------- |
+| `DIRECT`  | Hazırlama gerektirmez, garson servis eder |
+| `BAR`     | Bar tarafından hazırlanır                 |
+| `KITCHEN` | Mutfak tarafından hazırlanır              |
+
+Örneğin:
+    Kola       → DIRECT
+    Su         → DIRECT
+    Gazoz      → DIRECT
+
+    Çay        → BAR
+    Türk Kahvesi → BAR
+    Mojito     → BAR
+
+    Hamburger  → KITCHEN
+    Pizza      → KITCHEN
+    Patates    → KITCHEN
+Burada DIRECT aslında bir fiziksel istasyon olmak zorunda değil. Fakat veri modelinde aynı abstraction altında tutulması sistemi ciddi şekilde sadeleştirir.

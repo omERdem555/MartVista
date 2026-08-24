@@ -1,0 +1,20 @@
+Product master data olacak.
+
+Örneğin:
+    Product
+    ---------
+    id
+    category_id
+    name
+    description
+    price
+    station
+    image_url
+    is_active
+    created_at
+    updated_at
+    deleted_at
+
+Burada:
+    station
+ürünün varsayılan hazırlama noktasını belirler.

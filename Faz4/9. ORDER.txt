@@ -1,0 +1,24 @@
+Order şu bilgileri taşıyacak:
+    id
+    table_session_id
+    customer_session_id nullable
+    created_by_user_id nullable
+    source
+    status
+    subtotal
+    discount
+    total
+    created_at
+    updated_at
+
+source:
+    QR
+    WAITER
+olabilir.
+
+Örneğin:
+    QR siparişi
+    source = QR
+
+Garsonun aldığı sipariş:
+    source = WAITER

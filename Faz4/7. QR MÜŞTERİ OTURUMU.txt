@@ -1,0 +1,26 @@
+QR kodunun doğrudan sipariş oluşturmasına izin vermeyeceğiz.
+
+QR:
+    QR
+    ↓
+    Table
+    ↓
+    Active Table Session
+    ↓
+    Customer Session
+    ↓
+    Cart
+    ↓
+    Order
+şeklinde çalışacak.
+CustomerSession, belirli bir fiziksel cihazın/ziyaretçinin masa üzerindeki geçici oturumunu temsil eder.
+
+Örneğin aynı masada:
+    Telefon A
+    Telefon B
+    Telefon C
+aynı anda bulunabilir.
+
+Hepsi:
+    Table Session #123
+altında çalışabilir. Ancak ayrı customer session'ları olabilir.

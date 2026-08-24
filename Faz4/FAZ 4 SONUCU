@@ -1,0 +1,94 @@
+Şu anda sistemin ana veri modelini şu şekilde kabul ediyoruz:
+
+                    ┌─────────────┐
+                    │   CATEGORY  │
+                    └──────┬──────┘
+                           │
+                    ┌──────▼──────┐
+                    │   PRODUCT   │
+                    └──────┬──────┘
+                           │
+                    ┌──────▼──────┐
+                    │ PRODUCT OPT │
+                    └─────────────┘
+
+
+┌─────────┐
+│  TABLE  │
+└────┬────┘
+     │
+┌────▼───────────┐
+│ TABLE SESSION  │
+└────┬───────────┘
+     │
+     ├────────────── CUSTOMER SESSION ──── CART
+     │
+     ├────────────── ORDER
+     │                    │
+     │                    └──── ORDER ITEM ─── PRODUCT
+     │
+     ├────────────── ACCOUNT REQUEST
+     │
+     └────────────── PAYMENT
+
+
+┌─────────┐
+│  USER   │
+└────┬────┘
+     │
+┌────▼────┐
+│  ROLE   │
+└─────────┘
+
+
+ORDER / PAYMENT / ACCOUNT REQUEST / TABLE SESSION
+                         │
+                         ▼
+                    AUDIT LOG
+
+
+USER
+ │
+ ▼
+NOTIFICATION
+
+Bu model FAZ 5 backend temelinin üzerine kurulabilecek seviyede.
+Ancak FAZ 4'ü tamamen kapatmadan önce iki noktayı daha kesinleştirmemiz gerekiyor:
+
+Tam ERD / tablo kolonları / veri tipleri
+Her FK, UNIQUE, CHECK ve INDEX'in kesin listesi
+
+Bunları belirledikten sonra FAZ 4 kapanır ve FAZ 5 — Backend Temeli'ne geçebiliriz.
+Şimdilik kod yazmıyorum; çünkü FAZ 4'ün amacı veri modelini kesinleştirmek.
+
+
+FAZ 4 — DURUM
+
+Tamamlanmaya çok yakın.
+
+Kesinleşenler
+    Order / Order Item ayrımı
+    4 aşamalı müşteri sipariş durumu
+    4 aşamalı operasyon modeli
+    DIRECT / BAR / KITCHEN ayrımı
+    Table / Table Session ayrımı
+    Customer Session
+    Cart / Order ayrımı
+    Product / Category / Product Option
+    User / Role
+    Account Request
+    Payment
+    Notification
+    Audit Log
+    Snapshot fiyat yaklaşımı
+    Soft delete yaklaşımı
+    Temel FK / UNIQUE / INDEX stratejisi
+
+Henüz kesinleştirilecek
+    Tam tablo şemaları
+    Kolon veri tipleri
+    Nullable alanlar
+    Kesin constraint'ler
+    Kesin index'ler
+    Migration stratejisinin ayrıntıları
+Bunlar tamamlandığında FAZ 4'ü kapatacağız.

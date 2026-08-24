@@ -1,0 +1,16 @@
+Payment:
+    Table Session
+        │
+        └── Payment
+ilişkisine sahip olacak.
+
+Örneğin:
+    Table Session #55
+    Total: 850 TL
+
+    Payment #1
+    300 TL → CASH
+
+    Payment #2
+    550 TL → CARD
+Böylece ileride split payment desteklenebilir.

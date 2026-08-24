@@ -1,0 +1,15 @@
+Ürün seçenekleri için ayrı yapı gerekiyor.
+
+Örneğin:
+    Hamburger
+    ├── Ekstra Peynir
+    ├── Ekstra Sos
+    └── Acısız
+
+Bu nedenle:
+    Product
+    │
+    └── ProductOption
+ilişkisi kurulacak.
+Sipariş sırasında seçilen seçenekler ise Order Item'a bağlanacak.
+Böylece ürünün master option'ı ile sipariş anındaki seçim birbirine karıştırılmayacak.

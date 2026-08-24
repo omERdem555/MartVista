@@ -1,0 +1,41 @@
+FAZ 4 açısından temel enum seti şu şekilde olacak.
+
+Order Source
+    QR
+    WAITER
+
+Order Status
+    RECEIVED
+    PREPARING
+    READY
+    SERVED
+    CANCELLED
+
+Order Item Status
+    NEW
+    PREPARING
+    READY
+    SERVED
+    CANCELLED
+
+Preparation Station
+    DIRECT
+    BAR
+    KITCHEN
+
+Table Session Status
+    OPEN
+    ACCOUNT_REQUESTED
+    PAYMENT_PENDING
+    CLOSED
+Burada ACCOUNT_REQUESTED ve PAYMENT_PENDING gerçekten gerekli mi, yoksa session durumunu daha sade tutup bunları ayrı entity'lerden türetmek mi daha doğru, veritabanı tasarımının son aşamasında kesinleştireceğiz.
+
+Ben ikinci yaklaşımı daha temiz buluyorum:
+    TableSession
+    status = OPEN / CLOSED
+
+ve:
+    AccountRequest
+    Payment
+kendi durumlarını yönetir.
+Böylece TableSession üzerinde gereksiz state explosion oluşmaz.

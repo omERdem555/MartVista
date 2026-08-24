@@ -1,0 +1,32 @@
+Bunu Payment'tan ayrı tutmak daha doğru.
+
+Çünkü:
+    Hesap istemek ödeme yapmak değildir.
+
+Dolayısıyla:
+    TableSession
+        │
+        ├── AccountRequest
+        │
+        └── Payment
+olacak.
+
+AccountRequest:
+    id
+    table_session_id
+    requested_by_customer_session_id
+    status
+    requested_at
+    handled_at
+    handled_by_user_id
+gibi alanlara sahip olabilir.
+
+Status:
+    REQUESTED
+    HANDLED
+    CANCELLED
+olabilir. Ancak burada kullanıcıya açık bir "iptal hesap isteği" vermek gerekmiyor.
+
+Yanlışlıkla istendiyse:
+    CASHIER
+tarafından düzeltilecek.

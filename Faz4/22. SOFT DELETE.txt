@@ -1,0 +1,23 @@
+Her entity'de soft delete kullanmayacağız.
+
+Özellikle:
+    Order
+    OrderItem
+    Payment
+    AuditLog
+silinmemeli. Bunlar finansal/operasyonel geçmiş.
+
+Buna karşılık:
+    Product
+    Category
+    Table
+    ProductOption
+    User
+
+gibi master data için:
+    deleted_at
+kullanılabilir.
+
+Ancak çoğu durumda fiziksel silme yerine:
+    is_active = false
+yeterli olacaktır. Özellikle ürünlerde bunu tercih ediyorum.

@@ -1,0 +1,14 @@
+Basit bir ilişki:
+    Category
+    │
+    ├── Product
+    ├── Product
+    └── Product
+Bir kategori birçok ürün içerebilir.
+
+Örneğin:
+    İçecekler
+    ├── Kola
+    ├── Gazoz
+    ├── Su
+    └── Ayran

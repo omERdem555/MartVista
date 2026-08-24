@@ -1,0 +1,20 @@
+Burada sistemin en kritik noktalarından biri şu:
+    Siparişin tamamı tek bir status ile yönetilmeyecek.
+
+Çünkü aynı siparişte:
+    1x Kola       → DIRECT
+    1x Çay        → DIRECT
+    1x Hamburger  → KITCHEN
+    1x Patates    → KITCHEN
+    1x Mojito     → BAR
+olabilir.
+
+Dolayısıyla:
+    ORDER
+    │
+    ├── ORDER ITEM → DIRECT
+    ├── ORDER ITEM → DIRECT
+    ├── ORDER ITEM → KITCHEN
+    ├── ORDER ITEM → KITCHEN
+    └── ORDER ITEM → BAR
+olacak. Bu nedenle hazırlık durumu Order Item seviyesinde tutulmalı.

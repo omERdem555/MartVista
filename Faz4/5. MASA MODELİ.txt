@@ -1,0 +1,26 @@
+Table yalnızca fiziksel masayı temsil edecek.
+
+Örneğin:
+    TABLE
+    -----
+    id
+    number
+    capacity
+    is_active
+Fakat masanın o anki kullanımını doğrudan Table üzerinde tutmayacağız.
+
+Bunun yerine:
+    TABLE
+    │
+    └── TABLE SESSION
+            │
+            ├── Orders
+            ├── Cart
+            └── Payment
+kullanacağız. Bunun nedeni aynı fiziksel masanın gün içerisinde defalarca kullanılacak olması.
+
+Örneğin:
+    Masa 12
+    09:00 → Session #1 → kapandı
+    11:30 → Session #2 → kapandı
+    14:00 → Session #3 → aktif

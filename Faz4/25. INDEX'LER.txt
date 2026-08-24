@@ -1,0 +1,30 @@
+Operasyon ekranları açısından temel index'ler:
+
+    Order.table_session_id
+    Order.status
+    Order.created_at
+
+    OrderItem.order_id
+    OrderItem.station
+    OrderItem.status
+
+    TableSession.table_id
+    TableSession.status
+
+    Notification.recipient_user_id
+    Notification.is_read
+
+    Payment.table_session_id
+    Payment.status
+
+    AuditLog.entity_type
+    AuditLog.entity_id
+    AuditLog.created_at
+olmalı.
+
+Bunlar özellikle:
+    Garson aktif siparişleri
+    Bar bekleyen ürünleri
+    Mutfak bekleyen ürünleri
+    Kasa açık masaları
+gibi sorgular için önemli.

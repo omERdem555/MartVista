@@ -1,0 +1,30 @@
+Operasyon sisteminde geçmişi kaybetmemeliyiz.
+
+Örneğin:
+    Order #1023
+    10:31 created
+    10:32 preparing
+    10:37 ready
+    10:41 served
+
+veya:
+    Account requested
+    Payment created
+    Payment cancelled
+    Refund created
+gibi olaylar kaydedilecek.
+
+Bu nedenle:
+    AuditLog
+entity'si bulunacak.
+
+Örneğin:
+    id
+    actor_user_id nullable
+    entity_type
+    entity_id
+    action
+    old_value
+    new_value
+    created_at
+Burada actor_user_id nullable çünkü bazı olayların kaynağı müşteri olabilir.

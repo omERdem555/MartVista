@@ -1,0 +1,25 @@
+FAZ 3'te belirlediğimiz mimariyi artık ilişkisel veritabanı modeline dönüştürüyoruz.
+Bu fazda kod yazmayacağız. Ama FAZ 5'te doğrudan uygulanabilecek kadar kesin bir veri modeli çıkaracağız.
+
+FAZ 4 — Amaç
+
+Aşağıdaki konuları kesinleştireceğiz:
+    Entity'ler
+    Entity ilişkileri
+    Primary Key / Foreign Key yapıları
+    Sipariş ve sipariş kalemlerinin ayrımı
+    Masa ve masa oturumu ilişkisi
+    Ürün → hazırlama istasyonu ilişkisi
+    Bar/mutfak/garson tarafından yürütülen durumlar
+    QR müşteri oturumu
+    Cart → Order dönüşümü
+    Payment ve Table Account
+    Notification
+    Audit / History
+    Enum'lar
+    Constraint'ler
+    Index'ler
+    Soft delete
+    Fiyatların sipariş anında korunması
+    Hesap istendiğinde masanın kapanma mantığı
+Özellikle FAZ 2'de verdiğin kararları burada doğrudan modele yansıtacağız.

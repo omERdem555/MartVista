@@ -1,0 +1,14 @@
+Bu entity sistemin önemli parçalarından biri.
+    Table
+    │
+    ├── Session #1
+    ├── Session #2
+    └── Session #3
+
+Aktif olan session:
+    status = OPEN
+olacak.
+
+Hesap ödendiğinde:
+    CLOSED
+olacak. Böylece geçmiş siparişlerin hangi masa kullanımına ait olduğu kesin olarak bilinir.

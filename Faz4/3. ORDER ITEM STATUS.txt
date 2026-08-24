@@ -1,0 +1,28 @@
+Her OrderItem için yalnızca dört operasyonel durum olacak:
+    NEW
+    ↓
+    PREPARING
+    ↓
+    READY
+    ↓
+    SERVED
+
+Fakat DIRECT ürünlerde:
+    NEW
+    ↓
+    READY
+    ↓
+    SERVED
+şeklinde çalışabilir.
+Daha doğrusu sistem DIRECT ürünün hazırlanmasını beklemeyecek.
+Garson ürünü doğrudan servis edebilir.
+
+Bu sayede gereksiz:
+    Yeni
+        → Alındı
+        → Hazırlanıyor
+        → Hazırlandı
+        → Teslim alındı
+        → Yolda
+        → Geldi
+gibi operasyonel olarak gereksiz state'ler oluşmayacak.

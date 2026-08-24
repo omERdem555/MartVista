@@ -1,0 +1,34 @@
+Asıl operasyon burada gerçekleşiyor.
+
+Bir OrderItem:
+    id
+    order_id
+    product_id
+    station
+    status
+    quantity
+    unit_price
+    total_price
+    product_name_snapshot
+    created_at
+    updated_at
+gibi alanlara sahip olacak.
+
+Burada özellikle iki snapshot önemli:
+    product_name_snapshot
+    unit_price
+Çünkü ürünün adı veya fiyatı sonradan değişebilir.
+
+Örneğin:
+    Hamburger
+    120 TL
+sipariş edildi.
+
+Sonra admin fiyatı:
+    150 TL
+yaptı.
+Eski Order Item'ın fiyatı 150 TL'ye dönüşmemeli.
+
+Sipariş anındaki:
+    120 TL
+korunmalı.

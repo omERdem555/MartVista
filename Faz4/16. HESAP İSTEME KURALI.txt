@@ -1,0 +1,21 @@
+FAZ 2'de verdiğin karar burada doğrudan constraint'e dönüşüyor.
+
+Aktif masa için:
+    ACCOUNT_REQUESTED
+yalnızca bir kez olabilir.
+
+Akış:
+    ACTIVE TABLE SESSION
+            ↓
+    ACCOUNT REQUESTED
+            ↓
+    CASHIER
+            ↓
+    PAYMENT
+            ↓
+    CLOSED
+Hesap istendikten sonra müşteri tekrar:
+"Hesap İste"
+butonuna basamaz.
+Backend bunu da kontrol edecek.
+Frontend'deki butonu gizlemek yeterli olmayacak.

@@ -1,0 +1,39 @@
+Order ile OrderItem status'lerini ayırıyoruz.
+
+Order'ın müşteriye gösterilen yaşam döngüsü:
+    RECEIVED
+        ↓
+    PREPARING
+        ↓
+    READY
+        ↓
+    SERVED
+
+Müşteri tarafında ise Türkçe karşılığı:
+    Sipariş Alındı
+        ↓
+    Hazırlanıyor
+        ↓
+    Hazırlandı
+        ↓
+    Servis Edildi
+
+Ancak bu status Order Item'lardan türetilen bir aggregate status olacak.
+
+Örneğin:
+    Order
+    ├── Kola       → SERVED
+    ├── Hamburger  → READY
+    └── Mojito     → PREPARING
+
+Bu sipariş:
+    PREPARING
+olarak değerlendirilebilir.
+
+Bütün ürünler READY olduğunda:
+    READY
+olur.
+
+Bütün ürünler servis edildiğinde:
+    SERVED
+olur. Bu yaklaşım özellikle Bar + Mutfak'ın aynı siparişte bulunması nedeniyle önemli.

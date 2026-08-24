@@ -1,0 +1,15 @@
+Personel tarafında:
+    User
+    │
+    └── Role
+olacak.
+
+Roller:
+    WAITER
+    BAR
+    KITCHEN
+    CASHIER
+    ADMIN
+Customer burada User olmayacak.
+Bu önemli.
+QR müşterisini personel hesabı gibi modellemiyoruz.

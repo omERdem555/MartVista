@@ -1,0 +1,16 @@
+Önemli unique constraint'ler:
+    Table.number
+benzersiz olmalı.
+
+Kategori içinde:
+    Product.name
+konusunda ise global unique kullanmamak daha doğru.
+Çünkü farklı kategorilerde aynı isim bulunabilir.
+
+Ayrıca aktif bir Table Session için:
+    Table → yalnızca 1 OPEN session
+olması gerekiyor.
+
+Benzer şekilde:
+    TableSession → yalnızca 1 AccountRequest
+kuralı veritabanı seviyesinde de korunmalı.
