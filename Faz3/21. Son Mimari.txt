@@ -1,0 +1,68 @@
+Bütün sistemi tek yerde toplarsak:
+                         INTERNET
+                            │
+                           HTTPS
+                            │
+                    ┌───────▼────────┐
+                    │   FRONTEND     │
+                    │ React + TS     │
+                    └───────┬────────┘
+                            │
+                 ┌──────────┴──────────┐
+                 │                     │
+              REST API             WebSocket
+                 │                     │
+                 └──────────┬──────────┘
+                            │
+                   ┌────────▼────────┐
+                   │     FASTAPI     │
+                   │ Modular Monolith│
+                   └────────┬────────┘
+                            │
+          ┌─────────────────┼──────────────────┐
+          │                 │                  │
+          ▼                 ▼                  ▼
+     Domain Logic      Authentication       Events
+          │                 │                  │
+          └─────────────────┼──────────────────┘
+                            │
+                  ┌─────────┴─────────┐
+                  │                   │
+                  ▼                   ▼
+             PostgreSQL             Redis
+             Persistent            Runtime
+
+
+Frontend tarafında:
+                    React
+                      │
+        ┌─────────────┼─────────────┐
+        │             │             │
+    CUSTOMER        STAFF          ADMIN
+        │             │
+        │      ┌──────┼───────────────┐
+        │      │      │       │       │
+        │   WAITER   BAR   KITCHEN  CASHIER
+
+
+
+FAZ 3 SONUCU
+FAZ 3 açısından artık temel teknik kararları netleştirmiş olduk.
+
+En kritik kararlar:
+    Microservice yok → Modular Monolith
+    FastAPI backend
+    React + TypeScript frontend
+    PostgreSQL ana veritabanı
+    SQLAlchemy + Alembic
+    REST kritik işlemler için
+    WebSocket gerçek zamanlı olaylar için
+    Personel authentication ayrı
+    QR müşteri session modeli ayrı
+    Redis yalnızca runtime/cache/rate-limit amaçlı
+    Event ve Notification birbirinden ayrı
+    Tek responsive personel uygulaması
+    Ürünler hazırlama istasyonuna göre farklı davranabilecek
+    PostgreSQL source of truth
+    Monorepo
+    Docker tabanlı deployment

@@ -1,0 +1,59 @@
+Personel tarafında:
+    WAITER
+    BAR
+    KITCHEN
+    CASHIER
+    ADMIN
+rolleri bulunacak.
+
+Authentication:
+    JWT tabanlı
+olacak.
+Ancak token'ı frontend localStorage'a atıp bırakmak yerine web uygulaması açısından daha güvenli bir session yaklaşımı kullanacağız.
+
+Temel yapı:
+    Login
+    │
+    ▼
+    Access Token
+    │
+    ├── REST API
+    └── WebSocket
+
+Authorization:
+    Authentication
+        │
+        ▼
+    Current User
+        │
+        ▼
+       Role
+        │
+        ▼
+    Permission
+
+Örneğin:
+    WAITER
+    ├── masa görüntüleme
+    ├── sipariş oluşturma
+    ├── sipariş teslim etme
+    └── hesap talebi görüntüleme
+
+    BAR
+    ├── bar ürünlerini görme
+    └── ürün hazırlama/tamamlama
+
+    KITCHEN
+    ├── mutfak ürünlerini görme
+    └── ürün hazırlama/tamamlama
+
+    CASHIER
+    ├── hesap
+    ├── ödeme
+    ├── iptal
+    └── iade
+
+    ADMIN
+    └── sistem yönetimi
+Burada sadece frontend'de buton gizlemek yetkilendirme değildir.
+Her kritik işlem backend tarafından kontrol edilecek.

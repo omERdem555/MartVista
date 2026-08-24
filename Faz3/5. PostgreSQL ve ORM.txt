@@ -1,0 +1,51 @@
+Veritabanı:
+    PostgreSQL
+
+Burada ORM olarak:
+    SQLAlchemy 2.x
+kullanacağız.
+
+Migration:
+    Alembic
+olacak.
+
+Mimari:
+    FastAPI
+    │
+    ▼
+    Service / Domain
+    │
+    ▼
+    Repository
+    │
+    ▼
+    SQLAlchemy
+    │
+    ▼
+    PostgreSQL
+
+Migration:
+    Alembic
+    │
+    ▼
+    PostgreSQL Schema
+
+Neden Repository katmanı?
+
+Business logic'in doğrudan SQLAlchemy modellerine gömülmesini istemiyoruz.
+
+Örneğin:
+    OrderService
+        │
+        ▼
+    OrderRepository
+        │
+        ▼
+    SQLAlchemy
+        │
+        ▼
+    PostgreSQL
+Bu ileride test edilebilirliği ve bakım kolaylığını artırır.
+
+Karar:
+    PostgreSQL + SQLAlchemy 2.x + Alembic

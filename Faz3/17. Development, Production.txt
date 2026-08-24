@@ -1,0 +1,28 @@
+İki ana ortam olacak:
+    Development
+    Production
+
+Development:
+    Local Frontend
+    Local FastAPI
+    Local PostgreSQL
+    Local Redis
+
+Production:
+    HTTPS
+    │
+    ├── Frontend
+    │
+    └── Backend
+            │
+            ├── PostgreSQL
+            └── Redis
+Environment değerleri kod içine gömülmeyecek.
+
+Örneğin:
+    DATABASE_URL
+    REDIS_URL
+    JWT_SECRET
+    CORS_ORIGINS
+    ...
+gibi configuration değerleri environment üzerinden yönetilecek.

@@ -1,0 +1,33 @@
+İlk production sürümünde Kubernetes gibi bir yapı kullanmayacağız.
+
+Basit ve yönetilebilir bir deployment yeterli.
+
+Önerim:
+                    Internet
+                       │
+                     HTTPS
+                       │
+                Reverse Proxy
+                       │
+              ┌────────┴────────┐
+              │                 │
+          Frontend            Backend
+                                │
+                         ┌──────┴──────┐
+                         │             │
+                    PostgreSQL       Redis
+
+Backend ve bağımlılıkların containerize edilmesi için:
+    Docker
+kullanabiliriz.
+
+Ancak deployment sağlayıcısını şu anda kesinleştirmiyorum.
+
+Çünkü bu karar:
+    bütçe,
+    domain,
+    sunucu,
+    işletmenin internet altyapısı,
+    local deployment ihtiyacı
+gibi faktörlere bağlı.
+Bu nedenle deployment modeli kesin, sağlayıcı henüz değil.

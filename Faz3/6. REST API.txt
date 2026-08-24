@@ -1,0 +1,27 @@
+Ana client-server iletişimi REST üzerinden olacak.
+
+Örneğin:
+
+    GET    /api/products
+    GET    /api/categories
+    GET    /api/tables/{id}
+
+    POST   /api/orders
+    GET    /api/orders/{id}
+
+    POST   /api/orders/{id}/cancel
+
+    POST   /api/tables/{id}/request-account
+
+    POST   /api/payments
+
+REST API:
+    CRUD
+    authentication
+    sipariş oluşturma
+    masa işlemleri
+    ödeme
+    admin işlemleri
+için kullanılacak.
+WebSocket ise durum değişikliklerini gerçek zamanlı aktarmak için kullanılacak.
+Bu ikisini birbirine karıştırmayacağız.

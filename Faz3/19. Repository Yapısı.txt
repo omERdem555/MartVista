@@ -1,0 +1,24 @@
+Tek repository öneriyorum:
+    cafe-system/
+    │
+    ├── backend/
+    │
+    ├── frontend/
+    │
+    ├── infrastructure/
+    │
+    ├── docs/
+    │
+    ├── tests/
+    │
+    ├── .env.example
+    ├── docker-compose.yml
+    └── README.md
+Backend ve frontend aynı repository'de bulunacak.
+
+Bunun avantajı:
+    tek proje,
+    tek version history,
+    frontend/backend API değişikliklerinin beraber takip edilmesi,
+    deployment'ın kolay yönetilmesi.
+Detaylı klasör yapısını ise FAZ 5'te, gerçek backend temeli oluşturulurken belirleyeceğiz.

@@ -1,0 +1,27 @@
+Backend için:
+    Python + FastAPI
+kullanılmasını öneriyorum.
+
+Sebebi:
+    REST API için uygun
+    WebSocket desteği mevcut
+    async I/O
+    Pydantic validation
+    PostgreSQL ile güçlü uyum
+    JWT/authentication kütüphaneleri
+    yüksek geliştirme hızı
+    daha önceki sistem mimarimizle uyumlu
+
+Backend:
+    FastAPI
+    │
+    ├── REST API
+    ├── WebSocket
+    ├── Authentication
+    ├── Authorization
+    ├── Domain Services
+    ├── Validation
+    └── Event handling
+
+Karar:
+    FastAPI

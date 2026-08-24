@@ -1,0 +1,20 @@
+Backend'de merkezi exception handling olacak.
+
+Örneğin:
+    400 → Validation Error
+    401 → Authentication Required
+    403 → Forbidden
+    404 → Not Found
+    409 → Business Conflict
+    422 → Invalid Input
+    429 → Rate Limit
+    500 → Internal Server Error
+Business/domain hataları da standartlaştırılacak.
+
+Örneğin:
+    TABLE_ALREADY_CLOSED
+    ACCOUNT_ALREADY_REQUESTED
+    ORDER_ALREADY_SERVED
+    INVALID_ORDER_STATUS
+    PRODUCT_UNAVAILABLE
+Frontend bu hataları tahmin edilebilir şekilde işleyebilecek.

@@ -1,0 +1,33 @@
+Burada önemli bir karar var.
+
+İki ayrı frontend uygulaması oluşturmak yerine:
+
+    Tek responsive web uygulaması
+
+kullanmayı öneriyorum.
+
+Aynı frontend farklı kullanıcı rollerine göre farklı arayüzler gösterecek.
+
+                    FRONTEND
+                       │
+          ┌────────────┴────────────┐
+          │                         │
+     CUSTOMER FLOW             STAFF FLOW
+          │                         │
+      QR / Masa              Authentication
+                                  │
+              ┌───────────────────┼───────────────────┐
+              │                   │                   │
+           WAITER               BAR                KITCHEN
+              │                   │                   │
+           CASHIER              ADMIN
+
+Böylece:
+    müşteri telefonu,
+    garson telefonu/tableti,
+    bar ekranı,
+    mutfak ekranı,
+    kasa bilgisayarı
+aynı frontend uygulamasını kullanabilir.
+
+Responsive tasarım ile cihaz tipine göre UI değişebilir.

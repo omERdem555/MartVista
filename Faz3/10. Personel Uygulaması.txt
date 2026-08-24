@@ -1,0 +1,21 @@
+Ayrı:
+    Garson uygulaması
+    Bar uygulaması
+    Mutfak uygulaması
+    Kasa uygulaması
+yapmayacağız.
+
+Tek uygulama olacak:
+/staff
+
+Login sonrası role göre panel:
+
+WAITER  → Waiter Dashboard
+BAR     → Bar Dashboard
+KITCHEN → Kitchen Dashboard
+CASHIER → Cashier Dashboard
+ADMIN   → Admin Dashboard
+
+Bunun önemli avantajı:
+
+Tek frontend codebase + role-based UI.

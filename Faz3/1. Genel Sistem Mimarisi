@@ -1,0 +1,70 @@
+                    ┌──────────────────────┐
+                    │      QR Müşteri      │
+                    │   Responsive Web     │
+                    └──────────┬───────────┘
+                               │
+                               │ HTTPS
+                               ▼
+┌─────────────────────────────────────────────────────────┐
+│                    BACKEND APPLICATION                  │
+│                                                         │
+│  ┌────────────┐ ┌────────────┐ ┌────────────────────┐  │
+│  │ REST API   │ │ WebSocket  │ │ Domain / Services  │  │
+│  └────────────┘ └────────────┘ └────────────────────┘  │
+│                                                         │
+│  ┌────────────┐ ┌────────────┐ ┌────────────────────┐  │
+│  │ Auth/RBAC  │ │ RateLimit  │ │ Event/Notification │  │
+│  └────────────┘ └────────────┘ └────────────────────┘  │
+└───────────────┬─────────────────────┬───────────────────┘
+                │                     │
+                ▼                     ▼
+       ┌────────────────┐     ┌────────────────┐
+       │   PostgreSQL   │     │     Redis      │
+       │  Persistent DB │     │ Runtime State  │
+       └────────────────┘     └────────────────┘
+
+                ▲
+                │ HTTPS / WebSocket
+                │
+┌───────────────┴─────────────────────────────────────────┐
+│                  PERSONEL WEB PANEL                     │
+│                                                         │
+│  WAITER │ BAR │ KITCHEN │ CASHIER │ ADMIN              │
+└─────────────────────────────────────────────────────────┘
+
+Mimari karar
+Microservice kullanmayacağız.
+İlk sürüm için:
+    Modular Monolith
+kullanacağız.
+Yani tek backend uygulaması olacak fakat içerisinde domain'ler birbirinden ayrılacak.
+
+Örneğin:
+    Auth
+    Users
+    Tables
+    Products
+    Orders
+    Payments
+    Notifications
+    Reports
+    ...
+
+Bunlar ayrı servisler değil, aynı backend içerisindeki modüller olacak.
+
+Neden?
+
+Bu sistem tek bir kafenin operasyonu için geliştiriliyor.
+
+Microservice:
+    gereksiz deployment karmaşıklığı,
+    servisler arası iletişim,
+    ayrı monitoring,
+    ayrı authentication,
+    network failure problemleri
+getirir.
+Şu aşamada buna ihtiyacımız yok.
+Modular monolith ise ileride ihtiyaç doğarsa parçalanabilecek şekilde tasarlanabilir.
+
+Karar:
+    Modular Monolith

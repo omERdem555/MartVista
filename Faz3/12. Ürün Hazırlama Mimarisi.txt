@@ -1,0 +1,48 @@
+FAZ 2'de konuştuğumuz kola/su/gazoz gibi ürünler nedeniyle PreparationStation yapısını basit ama esnek tutacağız.
+
+Bir ürün:
+    Product
+    │
+    ▼
+    Preparation Mode
+olarak değerlendirilebilir.
+
+Örneğin:
+| Ürün         | Operasyon |
+| ------------ | --------- |
+| Kola         | WAITER    |
+| Su           | WAITER    |
+| Gazoz        | WAITER    |
+| Türk Kahvesi | BAR       |
+| Çay          | BAR       |
+| Hamburger    | KITCHEN   |
+| Pizza        | KITCHEN   |
+
+Dolayısıyla her ürünün mutlaka "hazırlanıyor" sürecine girmesi gerekmeyecek.
+
+İki temel akış
+
+Direkt servis:
+    NEW
+    ↓
+    SERVED
+
+Hazırlama gereken:
+    NEW
+    ↓
+    PREPARING
+    ↓
+    READY
+    ↓
+    SERVED
+
+Müşteri tarafında ise bunlar normalize edilerek:
+    ORDERED
+    ↓
+    PREPARING
+    ↓
+    READY
+    ↓
+    SERVED
+olarak gösterilebilir.
+Bu konu FAZ 4'te veri modeline aktarılacak.

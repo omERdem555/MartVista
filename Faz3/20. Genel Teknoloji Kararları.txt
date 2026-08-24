@@ -1,0 +1,24 @@
+Şu anki mimari karar tablomuz:
+| Alan             | Karar                                |
+| ---------------- | ------------------------------------ |
+| Architecture     | Modular Monolith                     |
+| Backend          | Python + FastAPI                     |
+| Frontend         | React + TypeScript                   |
+| Database         | PostgreSQL                           |
+| ORM              | SQLAlchemy 2.x                       |
+| Migration        | Alembic                              |
+| API              | REST                                 |
+| Real-time        | WebSocket                            |
+| Authentication   | JWT / session tabanlı personel auth  |
+| Authorization    | RBAC                                 |
+| Customer Auth    | QR Table Session                     |
+| Cache / Runtime  | Redis                                |
+| Rate Limiting    | Redis tabanlı                        |
+| Abuse Protection | Backend + Redis + risk-based CAPTCHA |
+| Logging          | Application + Security + Audit       |
+| Deployment       | Docker tabanlı                       |
+| Reverse Proxy    | Production aşamasında                |
+| Repository       | Monorepo                             |
+| Microservices    | Hayır                                |
+| Source of Truth  | PostgreSQL                           |
+

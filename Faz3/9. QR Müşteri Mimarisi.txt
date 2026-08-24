@@ -1,0 +1,39 @@
+Müşteri için personel login sistemi kullanılmayacak.
+
+QR:
+    QR
+    │
+    ▼
+    Table
+    │
+    ▼
+    Customer Session
+    │
+    ▼
+    Menu
+    │
+    ▼
+    Cart
+    │
+    ▼
+    Order
+
+QR'ın doğrudan:
+    /table/45
+gibi tahmin edilebilir bir yapı olmasını istemiyorum.
+Daha güvenli bir masa kimliği/token yapısı kullanılmalı.
+
+Örneğin konsept olarak:
+    QR
+    ↓
+    Table Token
+    ↓
+    Backend validates
+    ↓
+    Customer Session
+
+Böylece müşteri:
+    başka masanın URL'sini tahmin edemez,
+    başka masanın siparişlerini göremez,
+    başka masanın hesabını isteyemez.
+Bu ayrıntıyı FAZ 4'te veri modeliyle kesinleştireceğiz.

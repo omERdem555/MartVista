@@ -1,0 +1,29 @@
+FAZ 2'de belirlediğimiz önemli prensibi burada koruyoruz:
+Her state değişikliğinde kullanıcıya bildirim göndermek yok.
+Event ile notification birbirinden ayrılacak.
+
+Örneğin:
+    OrderItem status:
+    NEW
+    ↓
+    PREPARING
+    ↓
+    READY
+    ↓
+    SERVED
+
+Backend'de event oluşabilir:
+    OrderItemStatusChanged
+Ama bunun her zaman kullanıcıya notification olarak gitmesi gerekmiyor.
+
+Örneğin:
+    PREPARING
+→ sadece BAR/KITCHEN UI güncellenir.
+    READY
+→ garson panelindeki ilgili sipariş güncellenir.
+    SERVED
+→ müşteri ekranı güncellenir.
+
+Böylece:
+    Event ≠ Notification
+olacak. Bu ayrım mimaride önemli.

@@ -1,0 +1,28 @@
+Rate limiting backend'in önünde veya backend içerisinde uygulanabilir.
+
+Temel yapı:
+    Client
+    │
+    ▼
+    Rate Limiter
+    │
+    ▼
+    FastAPI
+
+Özellikle QR tarafında:
+    Order create
+    Request account
+    Cart operations
+gibi endpoint'ler korunacak.
+
+Redis kullanılması sayesinde:
+    Client
+    │
+    ▼
+    Redis Rate Limit
+    │
+    ├── allowed → API
+    └── blocked → 429
+şeklinde çalışabilir.
+CAPTCHA ise bütün müşterilere sürekli gösterilmeyecek.
+Risk yükseldiğinde devreye girecek şekilde tasarlanacak.

@@ -1,0 +1,17 @@
+Burada önemli bir karar:
+Her şeyi Redis'e koymayacağız.
+PostgreSQL sistemin source of truth'u olacak.
+Redis yalnızca gerçekten gerekli runtime işlemlerinde kullanılacak.
+
+Örneğin:
+    Redis
+    ├── Rate limiting
+    ├── Temporary abuse state
+    ├── Short-lived session/runtime data
+    └── Gerekirse WebSocket coordination
+
+Ürünleri, siparişleri veya ödeme kayıtlarını Redis'te tutup PostgreSQL ile senkronize etmeyeceğiz.
+
+Karar:
+    PostgreSQL = kalıcı gerçek veri
+    Redis = geçici/runtime veri

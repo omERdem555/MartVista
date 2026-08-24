@@ -1,0 +1,15 @@
+Bu fazda artık gereksinimleri teknik mimariye çeviriyoruz. Kod yazmayacağız ve dosya oluşturmayacağız.
+
+Önceki fazlarda netleşen önemli kararları mimarinin temeline alıyorum:
+
+    Sipariş/ürün durumları gereksiz yere parçalanmayacak.
+    Bir Order Item için temel operasyon akışı:
+    Yeni → Hazırlanıyor → Hazırlandı → Servis Edildi
+    Direkt garson tarafından servis edilen ürünlerde hazırlık aşaması olmayacak.
+    Müşteri de aynı operasyonun sadeleştirilmiş görünümünü görecek:
+    Sipariş Alındı → Hazırlanıyor → Hazırlandı → Servis Edildi
+    Her durum değişikliğinde bildirim gönderilmeyecek.
+    Aktif masa için bir kez hesap isteme hakkı olacak.
+    Hesap istendiğinde masa kapanış sürecine girecek; yanlışlık varsa kasa müdahale edecek.
+    BAR / KITCHEN / WAITER ayrımı ürün bazında belirlenecek.
+    Personel authentication'ı ile müşteri QR erişimi birbirinden ayrılacak.

@@ -1,0 +1,22 @@
+Üç temel log kategorisi olacak:
+Application Log
+    INFO
+    WARNING
+    ERROR
+
+Security Log
+Örneğin:
+    Failed login
+    Rate limit exceeded
+    Suspicious QR activity
+    Unauthorized access attempt
+    Audit Log
+
+İşlemsel olarak önemli değişiklikler:
+    Order cancelled
+    Payment refunded
+    Account reopened
+    Product price changed
+    User role changed
+Bunları birbirine karıştırmayacağız.
+Özellikle audit kayıtları normal application logundan farklı değerlendirilecek.

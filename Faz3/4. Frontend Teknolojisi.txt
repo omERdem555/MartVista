@@ -1,0 +1,28 @@
+Burada önerim:
+    React + TypeScript
+React'i SPA mantığında kullanabiliriz.
+
+Alternatif olarak Next.js düşünülebilir ancak bu sistemin temel ihtiyacı:
+    QR menü
+    dashboard
+    authenticated panel
+    REST
+    WebSocket
+
+olduğu için Next.js'in SSR özellikleri sistemin çekirdeği açısından zorunlu değil.
+Bu nedenle gereksiz framework katmanı eklememek adına:
+    React + TypeScript
+daha temiz.
+
+UI tarafında:
+    React
+    │
+    ├── Customer UI
+    ├── Staff UI
+    ├── Admin UI
+    ├── State management
+    ├── REST client
+    └── WebSocket client
+
+Karar:
+    React + TypeScript

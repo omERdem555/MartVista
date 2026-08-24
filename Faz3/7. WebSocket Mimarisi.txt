@@ -1,0 +1,35 @@
+WebSocket'i sistemin ana veri taşıma mekanizması yapmayacağız.
+
+Şöyle:
+    REST
+    │
+    ├── Order oluştur
+    ├── Order değiştir
+    ├── Payment oluştur
+    └── Account request
+
+Ardından backend bir event üretir:
+    OrderCreated
+ve WebSocket üzerinden ilgili client'lara yayınlar.
+
+Örneğin:
+    QR Customer
+        │
+        │ POST /orders
+        ▼
+    Backend
+        │
+        ├──────────────► PostgreSQL
+        │
+        └── OrderCreated
+                │
+            ┌──────┼──────┐
+            ▼      ▼      ▼
+        WAITER   BAR   KITCHEN
+Bu önemli.
+WebSocket üzerinden sipariş oluşturmayacağız.
+Sipariş oluşturma gibi kritik işlemler REST üzerinden yapılacak.
+
+WebSocket:
+    real-time event delivery
+için kullanılacak.
