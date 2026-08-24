@@ -1,0 +1,39 @@
+Order Item
+YENİ
+ ↓
+HAZIRLANIYOR
+ ↓
+TAMAMLANDI
+
+Alternatif:
+YENİ
+ ↓
+İPTAL
+Table Account
+
+Kavramsal olarak:
+AKTİF
+ ↓
+HESAP TALEP EDİLDİ
+ ↓
+ÖDEME BEKLENİYOR
+ ↓
+ÖDENDİ
+ ↓
+KAPALI
+Payment
+
+Kavramsal:
+BEKLENİYOR
+ ↓
+ÖDENDİ
+
+İade:
+ÖDENDİ
+ ↓
+İADE EDİLDİ
+Order
+
+Order'ın kendi lifecycle'ı Order Item'dan bağımsız tutulacak.
+
+Nihai durum isimleri FAZ 4'te veri modeli hazırlanırken kesinleştirilecek.

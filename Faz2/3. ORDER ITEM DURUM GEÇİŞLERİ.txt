@@ -1,0 +1,19 @@
+| Mevcut durum | Olay                           | Yeni durum                       | Kim                              |
+| ------------ | ------------------------------ | -------------------------------- | -------------------------------- |
+| YENİ         | Hazırlamayı başlat             | HAZIRLANIYOR                     | BAR / KITCHEN                    |
+| YENİ         | Müşteri iptal etti             | İPTAL                            | CUSTOMER                         |
+| YENİ         | Kasa iptal etti                | İPTAL                            | CASHIER                          |
+| YENİ         | Garson iptal işlemi talep etti | İPTAL                            | Yetki akışına göre               |
+| HAZIRLANIYOR | Hazırlama tamamlandı           | TAMAMLANDI                       | BAR / KITCHEN                    |
+| HAZIRLANIYOR | Kasa tarafından iptal/iade     | İPTAL veya ilgili finansal durum | CASHIER                          |
+| TAMAMLANDI   | —                              | —                                | Değiştirilemez                   |
+| İPTAL        | —                              | —                                | Normal hazırlama akışına dönemez |
+
+Burada özellikle:
+TAMAMLANDI → YENİ
+gibi geriye dönüşler olmayacak.
+
+Aynı şekilde:
+İPTAL → YENİ
+
+de olmayacak. Bu durum geçişlerini ileride backend'de merkezi bir state transition policy olarak uygulamak doğru olacaktır.

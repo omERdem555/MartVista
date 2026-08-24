@@ -1,0 +1,11 @@
+| Olay                 | CUSTOMER | WAITER |         BAR |     KITCHEN | CASHIER |
+| -------------------- | -------: | -----: | ----------: | ----------: | ------: |
+| QR Order Created     |        ✓ |      ✓ | İlgili ürün | İlgili ürün |       ✓ |
+| Waiter Order Created |        — |      — | İlgili ürün | İlgili ürün |       ✓ |
+| Order Item Cancelled |        ✓ |      ✓ |           ✓ |           ✓ |       ✓ |
+| Item Preparing       |        ✓ |      — |           — |           — |       — |
+| Item Completed       |        ✓ |      ✓ |           — |           — |       — |
+| Account Requested    |        ✓ |      ✓ |           — |           — |       ✓ |
+| Payment Received     |        ✓ |      ✓ |           — |           — |       — |
+| Refund               |        ✓ |      ✓ |           — |           — |       ✓ |
+| Table Closed         |        ✓ |      ✓ |           — |           — |       ✓ |

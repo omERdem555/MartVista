@@ -1,0 +1,33 @@
+Bazı olayların sadece WebSocket ile iletilmesi yeterli olmayabilir.
+
+Örneğin:
+Yeni sipariş
+geldi.
+Garson cihazının bağlantısı kopuksa bildirim kaybolmamalı.
+
+Bu nedenle:
+EVENT
+ ↓
+Persistent Notification
+ ↓
+WebSocket
+
+yaklaşımı ileride değerlendirilmeli.
+
+Örneğin:
+ORDER_CREATED
+
+      ↓
+Notification kaydı
+
+      ↓
+WebSocket varsa
+→ Anında gönder
+
+WebSocket yoksa
+→ Okunmamış olarak tut
+
+Bağlantı tekrar geldiğinde
+→ Göster
+
+Bu konu özellikle FAZ 12 ve FAZ 14 için kritik olacak.

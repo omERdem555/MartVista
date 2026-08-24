@@ -1,0 +1,36 @@
+FAZ 1'de belirlediğimiz temel akış:
+
+YENİ
+ ↓
+HAZIRLANIYOR
+ ↓
+TAMAMLANDI
+
+İptal de bulunuyor:
+             ┌──────────┐
+             │          ↓
+YENİ ─────→ HAZIRLANIYOR ─────→ TAMAMLANDI
+ │
+ ↓
+İPTAL
+
+Burada önemli bir kural var:
+Müşteri iptali
+
+Müşteri yalnızca ürün:
+YENİ
+durumundayken iptal edebilir.
+
+Yani:
+YENİ
+ ↓
+İPTAL
+
+mümkün.
+
+Fakat:
+HAZIRLANIYOR
+ ↓
+İPTAL
+
+müşteri tarafından mümkün olmayacak. Bu noktadan sonra iptal/iade süreci KASA tarafından yönetilecek.

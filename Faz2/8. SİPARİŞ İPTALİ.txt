@@ -1,0 +1,28 @@
+Örneğin:
+Masa 45
+Ice Latte × 1
+
+müşteri tarafından iptal edildi.
+
+Olay:
+ORDER_ITEM_CANCELLED
+
+olur.
+
+Durum:
+YENİ → İPTAL
+Bildirim
+GARSON
+BAR
+KASA
+
+ilgili Order Item'ın iptal edildiğini görmeli.
+
+Örneğin bar:
+Masa 45
+
+Ice Latte × 1
+
+❌ İPTAL EDİLDİ
+
+Böylece personel ürünü hazırlamaya devam etmez.

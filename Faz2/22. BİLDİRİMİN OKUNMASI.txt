@@ -1,0 +1,15 @@
+Bildirimler iki tür olabilir:
+Operasyonel bildirim
+Aksiyon gerektirir.
+
+Örneğin:
+Yeni sipariş
+Masa 45
+Garsonun bunu fark etmesi gerekir.
+Bilgilendirici bildirim
+Durum hakkında bilgi verir.
+
+Örneğin:
+Masa 45
+Ice Latte hazırlanıyor.
+Bu ayrım ileride notification modelinde değerlendirilecek.

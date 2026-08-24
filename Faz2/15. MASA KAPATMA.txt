@@ -1,0 +1,21 @@
+Ödeme tamamlandıktan sonra:
+TABLE_ACCOUNT_PAID
+ ↓
+TABLE_CLOSED
+olabilir.
+
+Masa:
+AKTİF
+ ↓
+KAPALI
+hale gelir.
+
+Sonrasında masa tekrar kullanılabilir:
+MASA 45
+ ↓
+Yeni müşteri
+ ↓
+Yeni operasyon
+Burada geçmiş siparişler silinmez.
+Yeni operasyon ayrı bir hesap/operasyon dönemi üzerinden ilerler.
+Bu noktanın FAZ 4'te veri modeline yansıtılması önemli olacak.

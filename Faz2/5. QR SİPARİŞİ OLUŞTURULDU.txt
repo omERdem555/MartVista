@@ -1,0 +1,44 @@
+Müşteri:
+QR
+ ↓
+Masa 45
+ ↓
+CART
+ ↓
+SİPARİŞİ ONAYLA
+
+dediğinde:
+ORDER_CREATED
+olayı oluşur.
+
+Hedefler
+GARSON
+BAR / MUTFAK
+KASA
+
+Ancak burada önemli bir ayrım var:
+Herkese aynı detay seviyesinde bildirim göndermek zorunda değiliz.
+
+Örneğin:
+
+Garson
+Yeni QR siparişi
+Masa 45
+Türk Kahvesi × 2
+Kola × 1
+
+Bar
+Yeni sipariş
+Masa 45
+Türk Kahvesi × 2
+Kola × 1
+
+Kasa
+Masa 45
+Yeni sipariş
++ ₺...
+
+Dolayısıyla olay merkezi olabilir:
+ORDER_CREATED
+
+ama olayın dağıtımı role göre değişebilir.

@@ -1,0 +1,16 @@
+Kasa gerekli durumda:
+ORDER_ITEM_CANCELLED
+olayını tetikleyebilir.
+
+Ancak müşteri iptalinden farklı olarak:
+actor = CASHIER
+bilgisi audit açısından tutulmalı.
+
+Örneğin:
+Masa 45
+Van Balığı × 1
+
+İPTAL
+Yetkili: CASHIER
+Sebep: Müşteri talebi
+gibi bir kayıt ileride mümkün olmalı.

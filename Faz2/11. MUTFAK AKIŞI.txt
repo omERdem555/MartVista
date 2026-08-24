@@ -1,0 +1,34 @@
+Mutfak da aynı state machine'i kullanacak:
+YENİ
+ ↓
+HAZIRLANIYOR
+ ↓
+TAMAMLANDI
+
+Fark:
+Preparation Station = KITCHEN
+
+olacak.
+
+Örneğin:
+Van Balığı
+
+geldiğinde:
+KITCHEN
+
+ekranına düşer.
+
+Mutfak:
+[HAZIRLAMAYA BAŞLA]
+
+→ HAZIRLANIYOR
+
+sonra:
+[TAMAMLANDI]
+
+→ TAMAMLANDI
+
+Garsona:
+Masa 45
+Van Balığı hazır.
+bildirimi gönderilir.

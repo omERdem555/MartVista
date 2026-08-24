@@ -1,0 +1,22 @@
+Bar:
+HAZIRLANIYOR
+ ↓
+TAMAMLANDI
+
+yaptığında:
+ITEM_COMPLETED
+olayı oluşur.
+
+Gerçek zamanlı bildirim
+
+Garson:
+🔔 Masa 45
+Ice Latte hazır.
+görür.
+
+Bu olay müşteri tarafında da gösterilebilir:
+Ice Latte
+Hazırlandı
+
+Ancak müşteriye push notification gibi ek bir mekanizma ilk sürümde zorunlu değildir.
+Müşteri sipariş ekranını WebSocket üzerinden açık tutuyorsa durum güncellenebilir.

@@ -1,0 +1,27 @@
+Burada iki kavramı kesin olarak ayırıyoruz.
+
+İptal
+
+Sipariş/kalemin operasyonel olarak geçersiz hale getirilmesi.
+
+Örneğin:
+Ice Latte
+YENİ
+ ↓
+İPTAL
+İade
+
+Ödeme gerçekleştikten sonra finansal işlemin geri alınması.
+
+Örneğin:
+₺350
+CARD
+ ↓
+REFUND
+
+Dolayısıyla:
+CANCEL
+
+ile:
+REFUND
+aynı şey olmayacak.

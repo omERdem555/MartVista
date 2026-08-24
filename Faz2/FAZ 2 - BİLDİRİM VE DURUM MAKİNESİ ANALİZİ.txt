@@ -1,0 +1,287 @@
+FAZ 2 — BİLDİRİM VE DURUM MAKİNESİ ANALİZİ
+1. ORDER ITEM DURUM MAKİNESİ
+
+Sistemde gereksiz durum şişkinliği olmayacak.
+
+Temel akış:
+
+YENİ
+  ↓
+HAZIRLANIYOR
+  ↓
+TAMAMLANDI
+  ↓
+TESLİM EDİLDİ
+
+Ancak burada önemli bir istisna var:
+
+Hazırlama gerektirmeyen ürünler
+
+Örneğin:
+
+Kola
+Su
+Gazoz
+
+gibi ürünlerde BAR/MUTFAK hazırlaması gerekmiyorsa:
+
+YENİ
+  ↓
+TESLİM EDİLDİ
+
+şeklinde ilerleyebilir.
+
+Dolayısıyla ürünün Preparation Station ve hazırlama gerektirip gerektirmediği, durum akışını belirleyecek.
+
+Hazırlama gerektiren ürün
+YENİ
+  ↓
+HAZIRLANIYOR
+  ↓
+TAMAMLANDI
+  ↓
+TESLİM EDİLDİ
+
+Örneğin:
+
+Van Balığı
+YENİ
+ ↓
+MUTFAK → HAZIRLANIYOR
+ ↓
+MUTFAK → TAMAMLANDI
+ ↓
+GARSON → TESLİM EDİLDİ
+Hazırlama gerektirmeyen ürün
+Kola
+YENİ
+ ↓
+GARSON
+ ↓
+TESLİM EDİLDİ
+
+Bu ayrım FAZ 4'te veri modeline de yansıtılacak.
+
+2. MÜŞTERİNİN GÖRECEĞİ DURUM
+
+Müşteri teknik operasyon detaylarını görmeyecek.
+
+Müşterinin siparişinde:
+
+SİPARİŞ ALINDI
+      ↓
+HAZIRLANIYOR
+      ↓
+HAZIRLANDI
+      ↓
+SERVİS EDİLDİ
+
+gösterilecek.
+
+Buradaki eşleştirme:
+
+Sistem durumu	Müşteri görünümü
+YENİ	Sipariş Alındı
+HAZIRLANIYOR	Hazırlanıyor
+TAMAMLANDI	Hazırlandı
+TESLİM EDİLDİ	Servis Edildi
+
+Hazırlama gerektirmeyen ürünlerde ise kullanıcı arayüzü gereksiz şekilde Hazırlanıyor aşamasını göstermeyecek.
+
+3. ORDER ITEM VE ORDER DURUMU
+
+Burada önemli ayrımı koruyoruz:
+
+Order'ın operasyonel temel birimi Order Item'dır.
+
+Örneğin:
+
+ORDER #1050
+
+Kola
+→ TESLİM EDİLDİ
+
+Türk Kahvesi
+→ TAMAMLANDI
+
+Van Balığı
+→ HAZIRLANIYOR
+
+Order'ın genel durumu, içindeki kalemlerin durumlarından türetilebilir.
+
+Bütün kalemler tamamlanıp/teslim edildiğinde Order'ın tamamlanmış kabul edilmesi değerlendirilebilir.
+
+Ancak FAZ 2 kapsamında Order Item durumları kesin durum makinesi, Order-level durum ise bu durumların üzerine kurulacak bir üst seviye kavram olarak kabul edilecek.
+
+4. HAZIR ÜRÜN BİLDİRİMLERİ
+
+Her ürün tamamlandığında ayrıca yeni bir bildirim yağdırmayacağız.
+
+Örneğin:
+
+Kola hazır.
+Türk Kahvesi hazır.
+Van Balığı hazır.
+
+şeklinde üç ayrı bildirim üretmek gerekmiyor.
+
+Garson ekranında zaten:
+
+MASA 45
+
+✓ Kola
+✓ Türk Kahvesi
+🔥 Van Balığı
+
+gibi operasyonel durum görülebilecek.
+
+Gerçek zamanlı iletişim gerektiğinde esas olarak durum değişikliğinin ilgili ekranlara yansıtılması kullanılacak.
+
+5. MÜŞTERİ İPTALİ
+
+Müşteri yalnızca ürün YENİ durumundayken iptal edebilir.
+
+Akış:
+
+YENİ
+ ↓
+Müşteri iptal talebi
+ ↓
+Onay
+ ↓
+İPTAL
+
+Kullanıcıya:
+
+Siparişi iptal etmek istediğinize emin misiniz?
+
+şeklinde onay gösterilecek.
+
+HAZIRLANIYOR, TAMAMLANDI veya TESLİM EDİLDİ aşamasındaki ürün müşteri tarafından doğrudan iptal edilemeyecek.
+
+6. HESAP TALEBİ
+
+Bir aktif masa için yalnızca bir kez hesap talebi oluşturulabilir.
+
+Örneğin:
+
+MASA 45
+
+[Aktif]
+   ↓
+Hesap İste
+   ↓
+HESAP TALEP EDİLDİ
+
+Bundan sonra:
+
+Hesap İste
+
+butonu tekrar çalışmayacak.
+
+Müşteri yanlışlıkla tekrar basmaya çalışırsa yeni bildirim oluşturulmayacak.
+
+Masa artık:
+
+HESAP TALEP EDİLDİ
+
+durumunda kabul edilecek.
+
+Eğer yanlışlıkla hesap istendiyse veya müşteri kararını değiştirdiyse kasa üzerinden düzeltme yapılması gerekecek.
+
+7. MASA KAPANDIKTAN SONRA QR
+
+Evet.
+
+Masa fiziksel olarak aynı masa olmaya devam eder ancak operasyon değişir.
+
+Örneğin:
+
+MASA 45
+
+OPERASYON #001
+      ↓
+ÖDEME
+      ↓
+KAPANDI
+
+Daha sonra aynı QR okutulduğunda:
+
+MASA 45
+
+OPERASYON #002
+
+başlar.
+
+Dolayısıyla eski:
+
+Order #1001
+Order #1002
+Order #1003
+
+yeni müşterilerin operasyonuna karışmaz.
+
+Burada önemli bir teknik sonuç ortaya çıkıyor:
+
+Table kalıcıdır, masa operasyonu/hesabı ise dönemsel bir kavramdır.
+
+Bu ayrımı FAZ 4'te veri modeline dönüştürmemiz gerekecek.
+
+FAZ 2 — KESİNLEŞEN TEMEL AKIŞ
+
+Genel operasyonu artık şu şekilde kabul ediyoruz:
+
+                    ORDER ITEM
+                        │
+              ┌─────────┴─────────┐
+              │                   │
+        HAZIRLAMA VAR         HAZIRLAMA YOK
+              │                   │
+             YENİ                YENİ
+              │                   │
+        HAZIRLANIYOR              │
+              │                   │
+         TAMAMLANDI               │
+              │                   │
+              └─────────┬─────────┘
+                        │
+                 TESLİM EDİLDİ
+
+Müşteri tarafı:
+
+SİPARİŞ ALINDI
+      ↓
+HAZIRLANIYOR
+      ↓
+HAZIRLANDI
+      ↓
+SERVİS EDİLDİ
+
+Hesap:
+
+AKTİF MASA
+    ↓
+HESAP İSTE
+    ↓
+HESAP TALEP EDİLDİ
+    ↓
+KASA
+    ↓
+ÖDEME
+    ↓
+MASA OPERASYONU KAPANDI
+
+Yeni müşteri:
+MASA 45 QR
+    ↓
+YENİ MASA OPERASYONU
+FAZ 2 SONUCU
+
+FAZ 2 — Bildirim ve Durum Makinesi Analizi tamamlandı.
+Artık uygulamaya geçmeden önce kritik domain belirsizliklerinden biri olan durum geçişleri ve olayların operasyonel davranışı belirlenmiş durumda.
+
+Şimdi FAZ 3 — Sistem Mimarisi ve Teknoloji Seçimine geçebiliriz.
+Bu fazda artık "hangi özellikleri yapacağız?" sorusundan çıkıp:
+"Bu sistemi teknik olarak nasıl kuracağız?"
+sorusunu cevaplayacağız.
+Ve burada özellikle Frontend + Backend + PostgreSQL + WebSocket + Authentication/RBAC + QR müşteri akışı + personel panelleri + deployment bütününü birlikte değerlendirmemiz gerekiyor.

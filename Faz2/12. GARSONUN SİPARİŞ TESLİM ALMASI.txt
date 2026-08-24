@@ -1,0 +1,37 @@
+Burada ayrıca bir durum gerekli.
+
+Çünkü:
+Bar → tamamladı
+
+ile:
+Garson → ürünü aldı
+
+aynı olay değil.
+
+Örneğin:
+BAR
+
+Ice Latte
+[TAMAMLANDI]
+
+oldu.
+Ama garson henüz almamış olabilir.
+
+Bu nedenle:
+ITEM_COMPLETED
+
+ile:
+ITEM_DELIVERED
+
+ayrımı mantıklı.
+
+Akış:
+YENİ
+ ↓
+HAZIRLANIYOR
+ ↓
+TAMAMLANDI
+ ↓
+TESLİM ALINDI
+Buradaki TESLİM ALINDI, müşteriye teslim edildi anlamına değil, garsonun hazırlanan ürünü istasyondan aldığı anlamına gelecekse isimlendirmeyi ileride daha dikkatli yapacağız.
+Bu ayrım önemli.

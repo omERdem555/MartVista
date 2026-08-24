@@ -1,0 +1,31 @@
+Kasa:
+Masa 45
+Toplam: ₺1.000
+görür.
+
+Ödeme:
+₺400 Nakit
+₺600 Kart
+olarak alınabilir.
+
+Her ödeme işlemi ayrı bir olay:
+PAYMENT_RECEIVED
+oluşturur.
+
+Örneğin:
+PAYMENT_RECEIVED
+₺400
+CASH
+
+ardından:
+PAYMENT_RECEIVED
+₺600
+CARD
+olabilir.
+
+Toplam:
+₺1.000
+
+ödendiğinde:
+TABLE_ACCOUNT_PAID
+olayı oluşabilir.

@@ -1,0 +1,25 @@
+Müşteri:
+HESAP İSTE
+
+butonuna basabilir.
+
+Olay:
+TABLE_ACCOUNT_REQUESTED
+
+olur.
+
+Hedef:
+GARSON
+KASA
+
+Bildirim:
+🔔 Masa 45
+Hesap talep ediyor.
+
+Masa:
+AKTİF
+
+durumundan kavramsal olarak:
+HESAP TALEP EDİLDİ
+durumuna geçebilir.
+Burada henüz ödeme gerçekleşmez.

@@ -1,0 +1,112 @@
+FAZ 2'yi tamamen kapatmadan önce birkaç kritik operasyon kuralı daha var.
+
+Bunları tek tek cevaplamamız gerekiyor:
+1. Garsonun "teslim aldı" işlemi
+
+Bar:
+TAMAMLANDI
+
+dedikten sonra garson bunu:
+TESLİM ALINDI
+olarak işaretleyecek mi?
+Yoksa ürün TAMAMLANDI olduğunda garson tarafında otomatik olarak:
+
+Hazır
+olarak kalması yeterli mi?
+
+
+2. Müşterinin sipariş durumu
+
+Müşteri kendi siparişinde ne görmek istiyor?
+
+Örneğin:
+Sipariş alındı
+↓
+Hazırlanıyor
+↓
+Hazır
+↓
+Servis edildi
+gibi mi?
+
+Yoksa müşteriye daha sade:
+Sipariş alındı
+Hazırlanıyor
+Hazır
+gibi mi gösterelim?
+
+
+3. Bir Order'ın bütün kalemleri tamamlandığında
+
+Örneğin:
+Kola       TAMAMLANDI
+Türk Kahvesi TAMAMLANDI
+oldu.
+
+Sistem:
+ORDER → TAMAMLANDI
+olarak otomatik güncellesin mi?
+
+
+4. Siparişin bir kısmı hazır olduğunda
+
+Örneğin:
+Kola          ✓
+Türk Kahvesi  ✓
+Van Balığı    🔥
+
+Garsona:
+Masa 45 — 2 ürün hazır
+gibi bildirim gönderelim mi?
+Yoksa her ürün ayrı ayrı:
+Kola hazır.
+Türk Kahvesi hazır.
+şeklinde mi?
+
+
+5. Müşterinin sipariş iptali
+
+Müşteri:
+YENİ
+durumundaki ürünü doğrudan iptal edebiliyor.
+
+Burada müşteriye:
+Siparişi iptal etmek istediğinize emin misiniz?
+onayı koyalım mı?
+
+
+6. Hesap talebi
+
+Müşteri hesap istediğinde:
+HESAP TALEP EDİLDİ
+durumu oluşacak.
+
+Aynı müşteri tekrar tekrar:
+Hesap İste
+butonuna basarsa ne olacak?
+Tek bildirim mi üretelim, yoksa mevcut talebi güncelleyelim mi?
+
+
+7. Masa kapandıktan sonra QR
+En kritik konulardan biri bu.
+
+Masa 45:
+KAPANDI
+
+olduktan sonra masadaki QR tekrar okutulduğunda:
+Yeni masa operasyonu
+mu başlayacak?
+Benim önerim evet.
+
+Yani:
+Masa 45
+Eski operasyon
+   ↓
+KAPANDI
+
+QR tekrar okutuldu
+   ↓
+Masa 45
+Yeni operasyon
+
+Böylece eski siparişler yeni müşterilere karışmaz.

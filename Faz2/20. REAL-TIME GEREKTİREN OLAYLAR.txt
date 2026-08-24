@@ -1,0 +1,35 @@
+İlk tasarım için gerçek zamanlı iletişim gerektiren olaylar:
+
+ORDER_CREATED
+ORDER_ITEM_CANCELLED
+ITEM_PREPARATION_STARTED
+ITEM_COMPLETED
+TABLE_ACCOUNT_REQUESTED
+PAYMENT_RECEIVED
+REFUND
+TABLE_CLOSED
+
+Ancak bunların tamamının her kullanıcıya WebSocket üzerinden yayınlanması gerekmiyor.
+
+Temel prensip:
+EVENT
+  ↓
+Backend
+  ↓
+Event Routing
+  ↓
+Yetkili hedefler
+
+Örneğin:
+Masa 45
+Van Balığı tamamlandı
+
+EVENT
+ ↓
+Backend
+ ↓
+Preparation Station = KITCHEN
+ ↓
+Garson bağlantıları
+ ↓
+WAITER DEVICE

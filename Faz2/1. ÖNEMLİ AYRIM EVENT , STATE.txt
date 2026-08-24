@@ -1,0 +1,36 @@
+State — Durum
+
+Bir varlığın o anda bulunduğu durumdur.
+
+Örneğin:
+Order Item
+
+YENİ
+HAZIRLANIYOR
+TAMAMLANDI
+İPTAL
+Event — Olay
+
+Sistemde gerçekleşen eylemdir.
+
+Örneğin:
+ORDER_CREATED
+ORDER_ITEM_CANCELLED
+ITEM_PREPARATION_STARTED
+ITEM_COMPLETED
+PAYMENT_RECEIVED
+TABLE_CLOSED
+
+Örneğin:
+Order Item
+    |
+    | ITEM_PREPARATION_STARTED
+    ↓
+HAZIRLANIYOR
+
+Burada:
+ITEM_PREPARATION_STARTED olaydır.
+
+HAZIRLANIYOR durumdur.
+
+Bu ayrımı sistem boyunca koruyacağız.

@@ -1,0 +1,19 @@
+AMAÇ
+
+FAZ 1'de kesinleştirdiğimiz domain kurallarını olay (event), durum (state), geçiş (transition) ve bildirim seviyesinde netleştireceğiz.
+
+Bu fazın sonunda şu soruların cevabı kesin olacak:
+
+Hangi olaylar sistemde gerçekleşebilir?
+Olayı kim başlatabilir?
+Olaydan kimler haberdar olmalı?
+Hangi durumda işlem yapılabilir?
+Hangi durumda işlem yapılamaz?
+İşlem sonucunda hangi durum oluşur?
+Hangi olay gerçek zamanlı iletilmeli?
+Bildirim kime gitmeli?
+Bildirim bilgi amaçlı mı, aksiyon gerektiren bir bildirim mi?
+Order ile Order Item'ın durumları nasıl ayrılmalı?
+Masa ve ödeme durumları sipariş durumlarından nasıl ayrılmalı?
+
+Bu fazda kod yazmayacağız.

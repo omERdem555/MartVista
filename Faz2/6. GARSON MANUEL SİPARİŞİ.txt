@@ -1,0 +1,21 @@
+Garson:
+Masa 45
+ ↓
+Manuel sipariş
+ ↓
+ORDER_CREATED
+
+oluşturduğunda:
+source = WAITER
+
+olacak.
+
+Bu olay:
+BAR / MUTFAK
+KASA
+
+tarafına iletilecek.
+
+Garsonun kendi ekranına tekrar:
+Yeni sipariş geldi
+şeklinde gereksiz bildirim gönderilmesine gerek yok.

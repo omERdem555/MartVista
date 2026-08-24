@@ -1,0 +1,34 @@
+Bar ekranında:
+Masa 45
+Ice Latte × 1
+
+[YENİ]
+
+bulunur.
+
+Personel:
+HAZIRLAMAYA BAŞLA
+
+dediğinde:
+ITEM_PREPARATION_STARTED
+olayı oluşur.
+
+Durum:
+YENİ
+ ↓
+HAZIRLANIYOR
+olur.
+
+Bu olayın özellikle:
+GARSON
+
+tarafına gönderilmesi gerekip gerekmediğini burada netleştirebiliriz.
+
+Benim önerim:
+Garsona "hazırlanıyor" bildirimi göndermeyelim.
+
+Çünkü bu, operasyon ekranını gereksiz bildirimlerle doldurabilir.
+
+Garsonun görmesi gereken kritik olay:
+TAMAMLANDI
+olmasıdır.

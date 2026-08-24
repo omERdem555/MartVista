@@ -1,0 +1,19 @@
+Bu ayrımı da özellikle koruyalım.
+
+Örneğin:
+ITEM_COMPLETED
+bir event.
+
+Bunun sonucunda:
+Masa 45
+Van Balığı hazır.
+bir notification olabilir.
+
+Dolayısıyla:
+EVENT
+ ↓
+Event Processing
+ ↓
+Notification
+şeklinde düşüneceğiz.
+Bu ileride WebSocket mimarisini çok daha temiz hale getirir.

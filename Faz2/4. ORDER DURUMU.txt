@@ -1,0 +1,38 @@
+Burada FAZ 1'deki önemli kararımızı koruyoruz:
+Order'ın tek bir hazırlık durumu olmayacak.
+
+Çünkü:
+ORDER #1050
+
+Türk Kahvesi → TAMAMLANDI
+Kola         → TAMAMLANDI
+Van Balığı   → HAZIRLANIYOR
+
+olabilir.
+
+Dolayısıyla:
+Order Status
+
+ile:
+Order Item Preparation Status
+
+birbirinden ayrılmalı.
+
+Order için ise operasyonel olarak daha üst seviyede durumlar tutabiliriz.
+
+Önerilen kavramsal akış:
+OLUŞTURULDU
+     ↓
+OPERASYONDA
+     ↓
+KISMEN TAMAMLANDI
+     ↓
+TAMAMLANDI
+
+Ancak burada TAMAMLANDI ifadesinin müşteriye servis edildiği anlamına gelmemesine dikkat etmeliyiz.
+
+Bu nedenle ileride daha doğru bir ayrım gerekebilir:
+Order
+ ├── Order lifecycle
+ └── Order Item preparation lifecycle
+Bu fazda bunun ayrımını koruyacağız; nihai enum isimlerini FAZ 4'te veri modeli oluştururken kesinleştireceğiz.

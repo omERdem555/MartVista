@@ -1,0 +1,22 @@
+Olay aynı olabilir:
+ORDER_CREATED
+
+Ancak kaynak farklıdır:
+QR
+WAITER
+
+Örneğin:
+ORDER #1001
+source: QR
+
+ve:
+ORDER #1002
+source: WAITER
+
+Bu ayrım:
+UI
+raporlama
+operasyon analizi
+istatistik
+
+için korunacak.

@@ -1,0 +1,21 @@
+Ödeme alınmışsa:
+PAYMENT
+ ↓
+REFUND
+
+olayı oluşabilir.
+
+Örneğin:
+₺350
+CARD
+
+için:
+REFUND_REQUESTED
+        ↓
+REFUNDED
+gibi bir finansal lifecycle değerlendirilebilir.
+
+Burada POS entegrasyonu olmadığından sistem ilk sürümde:
+İade işlemi sistemde kaydedildi.
+mantığıyla çalışabilir.
+Fiziksel para/kart iadesinin gerçekleşmesi POS/kasa operasyonunun sorumluluğunda kalır.
