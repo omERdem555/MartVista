@@ -1,0 +1,24 @@
+Bar'ın temel görevi kendisine düşen ürünleri hazırlamak.
+
+Örneğin:
+ORDER #10452
+
+Masa 45
+
+☕ Türk Kahvesi × 2
+🥤 Kola × 1
+
+Bar yalnızca kendisini ilgilendiren ürünleri görmeli.
+
+Örneğin siparişte:
+Türk Kahvesi × 2
+Van Balığı × 1
+Kola × 1
+
+varsa:
+
+BAR
+Türk Kahvesi × 2
+Kola × 1
+
+görür. Balık bar ekranına düşmez.

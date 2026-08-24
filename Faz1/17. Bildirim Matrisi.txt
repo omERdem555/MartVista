@@ -1,0 +1,9 @@
+| Olay                 | Müşteri | Garson | Bar | Mutfak | Kasa |
+| -------------------- | ------: | -----: | --: | -----: | ---: |
+| QR sipariş           |       ✓ |      ✓ |   ✓ |      ✓ |    ✓ |
+| Garson siparişi      |       - |      ✓ |   ✓ |      ✓ |    ✓ |
+| Bar sipariş hazır    |       - |      ✓ |   - |      - |    - |
+| Mutfak sipariş hazır |       - |      ✓ |   - |      - |    - |
+| Hesap isteği         |       ✓ |      ✓ |   - |      - |    ✓ |
+| Ödeme tamamlandı     |       ✓ |      ✓ |   - |      - |    ✓ |
+Bu tablo henüz nihai değil. FAZ 1 içerisinde olayları tek tek çıkarıp kesinleştireceğiz.

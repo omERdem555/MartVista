@@ -1,0 +1,52 @@
+Admin operasyonun kendisini değil, sistemin yapılandırmasını yönetir.
+
+Ürün
+Ürün ekleme
+Ürün düzenleme
+Ürün kaldırma
+Fiyat değiştirme
+Görsel değiştirme
+Açıklama değiştirme
+Aktif/pasif durumu
+
+Kategori
+Kategori oluşturma
+Sıralama
+Aktif/pasif
+
+Ürün seçenekleri
+Örneğin:
+Türk Kahvesi
+
+Şeker:
+○ Sade
+○ Az
+○ Orta
+○ Şekerli
+
+veya:
+
+Pizza
+
+Boyut:
+○ Küçük
+○ Orta
+○ Büyük
+
+Ekstra:
+□ Kaşar
+□ Sucuk
+□ Mantar
+
+Masa
+Masa oluşturma
+Masa numarası
+Bölge
+Aktif/pasif
+QR oluşturma
+
+Personel
+Kullanıcı oluşturma
+Rol atama
+Kullanıcı pasifleştirme
+Yetki yönetimi

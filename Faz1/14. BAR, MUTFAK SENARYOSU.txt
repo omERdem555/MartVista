@@ -1,0 +1,39 @@
+Örneğin:
+ORDER #10452
+
+Masa 45
+
+☕ Türk Kahvesi × 2
+🐟 Van Balığı × 1
+🥤 Kola × 1
+
+Sistem ürünlerin operasyon istasyonlarını bilir:
+BAR
+├── Türk Kahvesi × 2
+└── Kola × 1
+
+MUTFAK
+└── Van Balığı × 1
+
+Bar:
+YENİ
+↓
+HAZIRLANIYOR
+↓
+HAZIR
+
+Mutfak da kendi tarafında:
+YENİ
+↓
+HAZIRLANIYOR
+↓
+HAZIR
+
+olarak ilerler.
+
+Garson tarafında ise:
+Masa 45
+
+🔔 Sipariş hazır
+
+gibi bir bildirim oluşur.

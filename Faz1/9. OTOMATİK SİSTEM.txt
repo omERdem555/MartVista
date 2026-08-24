@@ -1,0 +1,15 @@
+Bir de insan olmayan aktör var:
+
+SYSTEM
+
+Sistem otomatik olarak:
+
+Bildirim gönderir.
+Siparişleri ilgili istasyonlara yönlendirir.
+Masa durumunu günceller.
+Sipariş durumlarını takip eder.
+QR oturumlarını yönetir.
+Gerekirse zaman aşımı uygular.
+Raporlama verilerini oluşturur.
+
+Bu, mimari aşamada önemli olacak.

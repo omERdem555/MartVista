@@ -1,0 +1,18 @@
+Mutfak da aynı mantıkla çalışır.
+
+Örneğin:
+ORDER #10452
+
+Masa 45
+
+Van Balığı × 1
+Hamburger × 2
+
+Mutfak:
+Yeni
+↓
+Hazırlanıyor
+↓
+Hazır
+
+durumlarını yönetebilir.

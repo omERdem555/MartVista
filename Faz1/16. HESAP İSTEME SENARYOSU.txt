@@ -1,0 +1,24 @@
+Bunu da sisteme dahil etmek mantıklı.
+
+Müşteri:
+[Hesap İste]
+
+der.
+
+Sistem:
+Masa 45
+↓
+Hesap talebi
+↓
+Garson + Kasa
+bildirimi üretir.
+
+Örneğin garson:
+🔔 Masa 45 hesap istiyor.
+
+görür.
+
+Kasa:
+🔔 Masa 45 ödeme bekliyor.
+
+görür. Bu da gerçek operasyonu ciddi şekilde tamamlar.

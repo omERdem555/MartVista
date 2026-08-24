@@ -1,0 +1,28 @@
+Kasa operasyonun finansal tarafını yönetir.
+
+Kasa:
+
+Açık masaları görür.
+Masa hesabını açar.
+Siparişleri görür.
+Toplam tutarı görür.
+İndirim uygulayabilir.
+Ödeme alabilir.
+Hesabı kapatabilir.
+Ödeme durumunu değiştirebilir.
+Gerekirse hesabı bölebilir.
+
+Örneğin:
+MASA 45
+
+Türk Kahvesi × 2    ₺200
+Kola × 1             ₺50
+Van Balığı × 1      ₺350
+────────────────────────
+TOPLAM              ₺600
+
+Ödeme:
+[ Nakit ] [ Kart  ] [ Diğer ]
+[        HESABI KAPAT       ]
+
+Gerçek ödeme entegrasyonu ilk versiyonun zorunlu parçası değil.

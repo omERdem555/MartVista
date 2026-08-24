@@ -1,0 +1,31 @@
+Garson sistemin ana operasyon kullanıcılarından biri.
+
+Garson görebilmeli
+Masalar
+Masa durumları
+Açık siparişler
+Yeni QR siparişleri
+Manuel siparişler
+Hazır siparişler
+Sipariş detayları
+Hesap durumu
+
+Garson yapabilmeli
+Masa seç
+   ↓
+Sipariş oluştur
+   ↓
+Ürün ekle
+   ↓
+Siparişi gönder
+
+Ayrıca:
+
+Manuel sipariş oluşturabilir.
+Mevcut siparişe ürün ekleyebilir.
+Gerektiğinde sipariş düzeltebilir.
+Hazır siparişi görebilir.
+Siparişin kaynağını görebilir.
+Müşteriden gelen QR siparişini fark edebilir.
+Hesap talebini görebilir.
+Masa durumunu takip edebilir.

@@ -1,0 +1,891 @@
+KAFE DİJİTAL SİPARİŞ VE OPERASYON YÖNETİM SİSTEMİ
+FAZ 1 — GEREKSİNİM ANALİZİ
+BÖLÜM: MASA, SİPARİŞ, İSTASYON, KASA, KULLANICI VE SİPARİŞ GÜVENLİĞİ KURALLARI
+
+1. MASA
+
+Masa kapasitesi
+
+Kapasite sistem için önemli değil.
+
+Masa 45:
+1 kişi de olabilir, 10 kişi de.
+
+Sistem açısından:
+MASA 45
+
+tek bir operasyon birimidir.
+
+Dolayısıyla masaya capacity = 4 gibi zorunlu bir alan koyulmayacak. İleride fiziksel masa bilgisi olarak tutulabilir ancak sipariş mantığını etkilemeyecek.
+
+
+QR yapısı
+
+QR kişiye değil masaya ait.
+
+Örneğin:
+Masa 45 QR
+       |
+       +-- Telefon A
+       +-- Telefon B
+       +-- Telefon C
+
+Üç farklı cihaz aynı masa bağlamında çalışabilir.
+
+Dolayısıyla:
+"Bu sipariş hangi müşteriden geldi?"
+
+bilgisinden çok:
+"Bu sipariş hangi masadan geldi?"
+bilgisi önemlidir.
+
+QR URL'sinde masa numarasının gizlenmesine gerek yoktur.
+
+Örnek:
+https://site.com/table/45
+
+Random QR token kullanılmayacak.
+
+Table Session, session token, session expiration veya masa doğrulama kodu ilk versiyonda kullanılmayacak.
+
+
+Aynı masadaki müşteriler
+
+Örneğin:
+MASA 45
+
+Telefon A
+→ Kola × 1
+
+Telefon B
+→ Türk Kahvesi × 2
+
+Telefon C
+→ Van Balığı × 1
+
+Bunların hepsi:
+Masa 45
+altında toplanacak.
+
+Diğer müşteriler de masaya bağlandıklarında masa 45'in siparişlerini görebilecek.
+
+Kavramsal olarak:
+Masa
+ |
+ +-- Client A
+ +-- Client B
+ +-- Client C
+
+yapısı değerlendirilebilir.
+
+Burada henüz veritabanı tasarlanmıyor; yalnızca domain kuralı belirleniyor.
+
+
+2. MASA HESABI
+
+Hesap müşteri bazında değil, masa bazında.
+
+Örneğin:
+MASA 45
+
+Order #1001
+[QR] Kola × 1
+
+Order #1002
+[QR] Türk Kahvesi × 2
+
+Order #1003
+[WAITER] Van Balığı × 1
+
+------------------
+MASA 45 TOPLAM
+₺...
+
+Dolayısıyla:
+
+Order != Masa hesabı
+
+Bir masanın:
+1
+10
+100
+veya daha fazla siparişi olabilir.
+
+Bütün aktif siparişlerin toplamı masa hesabını oluşturur.
+
+
+3. ORDER SAYISI
+
+Bir masa altında istenildiği kadar Order olabilir.
+
+Örneğin:
+Table 45
+ |
+ +-- Order #1001
+ +-- Order #1002
+ +-- Order #1003
+ +-- Order #1004
+ +-- ...
+
+Her Order bağımsız bir kayıt olacak.
+
+Ancak hepsi Table 45 ile ilişkili olacak.
+
+Bu yapı sipariş geçmişinin korunmasını sağlar.
+
+
+4. SİPARİŞ DEĞİŞTİRME
+
+Sipariş üzerinde değişiklik yapabilecek roller:
+
+WAITER
+CASHIER
+ADMIN
+
+"Değiştirebilir" ifadesi veritabanındaki geçmişin sessizce silinmesi/değiştirilmesi anlamına gelmez.
+
+Örneğin:
+Order #1001
+Kola × 1
+
+garson bunu:
+Kola × 2
+
+yaptığında sistemin önceki durumunu tamamen yok etmemesi gerekir.
+
+İleride şu bilgilerin tutulması değerlendirilecek:
+- Kim değiştirdi?
+- Ne zaman değiştirdi?
+- Ne değişti?
+- Neden değişti?
+
+Bu konu audit/history mekanizması kapsamında FAZ 2/3'te tasarlanacak.
+
+
+5. HAZIRLANMAYA BAŞLANMAMIŞ ÜRÜNÜN İPTALİ
+
+Eğer ürün henüz hazırlanmaya başlamadıysa müşteri tarafından iptal edilebilir.
+
+Akış:
+Müşteri
+  |
+Sipariş
+  |
+BAR/MUTFAK
+
+Örnek:
+Masa 45
+
+[QR] Ice Latte × 1
+
+Müşteri iptal etti.
+
+Sistem:
+Ice Latte
+Durum: İPTAL
+
+şeklinde kayıt tutacak.
+
+Fiziksel olarak silinmeyecek.
+
+İptal olayı ilgili operasyon ekranlarına bildirilecek:
+
+Müşteri
+  |
+İptal
+  |
+Backend
+  +-- Garson
+  +-- Bar
+  +-- Kasa
+
+Böylece bar, ürünün artık hazırlanmasına gerek olmadığını anında görebilecek.
+
+
+6. İPTAL EDİLEN ORDER ITEM
+
+Order Item için en azından:
+AKTİF
+İPTAL
+
+durumları bulunacak.
+
+Örneğin:
+Order #1001
+
+[AKTİF] Kola × 1
+[İPTAL] Ice Latte × 1 — İptal edildi
+[AKTİF] Türk Kahvesi × 2
+
+Hesap yalnızca aktif kalemler üzerinden hesaplanacak.
+İptal edilen Order Item hesaba dahil edilmeyecek.
+Silme yerine durum değişikliği tercih edilecek.
+Bu yaklaşım audit ve geçmiş kayıtlarının korunması açısından kullanılacak.
+
+
+7. GARSON QR SİPARİŞİNİ DEĞİŞTİREBİLİR
+Garson QR siparişini müşteri talebi doğrultusunda değiştirebilir.
+Garson bunu kendi inisiyatifiyle, müşterinin talebi olmadan yapmamalıdır.
+
+Temel akış:
+QR Order
+    |
+Garson
+    |
+"Müşteri değişiklik istedi"
+    |
+Değişiklik
+
+İki olası model ileride değerlendirilecek:
+MODEL A — Doğrudan değişiklik + sebep
+
+Garson:
+Ürünü değiştir
+Sebep:
+"Müşteri talebi"
+
+MODEL B — Değişiklik talebi
+
+Garson:
+Değişiklik isteği oluştur
+
+Sistem bunu onay sürecine sokar.
+
+Hangi modelin kullanılacağı gerçek operasyon analizi sonrasında belirlenecek.
+
+Kesin gereksinim:
+Garson QR siparişini müşteri talebi doğrultusunda değiştirebilir.
+
+
+8. BAR / MUTFAK
+
+Bir ürünün birden fazla ekranda görünmesi, ürünün birden fazla hazırlama istasyonuna gitmesi anlamına gelmez.
+
+Örneğin Kola sipariş edildiğinde:
+                 KOLA
+                   |
+          +--------+--------+
+          |        |        |
+        GARSON    KASA     BAR
+
+Aynı sipariş olayı farklı ekranlara dağıtılır.
+
+Ancak operasyonel hazırlama görevi:
+
+Kola → BAR
+
+olur.
+
+Dolayısıyla:
+"Bir sipariş olayı birden fazla kullanıcı/ekran tarafından görülebilir; ancak ürünün hazırlama istasyonu ayrı bir kavramdır."
+
+Bu ayrım korunacak.
+
+
+9. ÜRÜN → İSTASYON
+
+Şimdilik:
+Product
+   |
+Preparation Station
+
+ilişkisi olacak.
+
+Örnek:
+
+Ürün              İstasyon
+-----------------------------
+Kola              BAR
+Türk Kahvesi      BAR
+Ice Latte         BAR
+Van Balığı        MUTFAK
+Hamburger         MUTFAK
+
+İlk versiyonda bir ürün yalnızca tek hazırlama istasyonuna bağlı olacak.
+Bir ürünün aynı anda hem BAR hem MUTFAK işlemi gerektirmesi ilk versiyonda desteklenmeyecek.
+Gerçek bir gereksinim ortaya çıkarsa ileride genişletilebilir.
+
+
+10. SİPARİŞ KALEMLERİNİN HAZIRLIK DURUMU
+
+Her Order Item kendi zamanına ve durumuna sahip olacak.
+
+Örneğin:
+ORDER #1050
+MASA 45
+
+Türk Kahvesi × 1
+10:32:11
+
+------------------
+
+Kola × 1
+10:33:04
+
+------------------
+
+Van Balığı × 1
+10:35:22
+
+Her Order Item bağımsız operasyonel kayıt olacak.
+
+Temel hazırlık durumu:
+YENİ
+ |
+HAZIRLANIYOR
+ |
+TAMAMLANDI
+
+Bütün Order tek bir "hazır/hazır değil" durumuna indirgenmek zorunda değil.
+
+Örneğin:
+Türk Kahvesi  -> Tamamlandı
+Kola          -> Tamamlandı
+Van Balığı    -> Hazırlanıyor
+
+şeklinde gösterilebilir.
+
+
+11. BAR / MUTFAK HAZIRLAMA AKIŞI
+
+Temel akış:
+YENİ
+ |
+Personel siparişi kabul eder
+ |
+HAZIRLANIYOR
+ |
+Ürün hazırlanır
+ |
+TAMAMLANDI
+
+Örneğin:
+BAR
+
+Masa 45
+Ice Latte × 1
+
+[HAZIRLAMAYA BAŞLA]
+
+Ürün tamamlandığında:
+[ TAMAMLANDI ]
+
+durumuna çekilir.
+
+Tamamlandığında garson tarafına gerçek zamanlı bildirim gönderilebilir.
+
+Örnek:
+Masa 45
+Ice Latte hazır.
+
+
+12. KASA
+
+Kasa uygulaması POS cihazının yerini almayacak.
+
+Sistem:
+Masa 45
+----------------
+Ne aldı?
+Ne kadar?
+Ödeme durumu?
+Ödeme yöntemi?
+
+bilgilerini yönetecek.
+
+POS cihazı ise fiziksel ödeme işlemlerini gerçekleştirebilir:
+
+- Kart
+- Nakit
+- Taksit
+- Bölme
+- vb.
+
+Sistemin POS ile sorumluluk sınırı korunacak.
+
+
+13. BÖLÜNMÜŞ ÖDEME
+
+Aynı masa için farklı ödeme yöntemleri kullanılabilir.
+
+Örneğin:
+Masa 45
+Toplam: ₺1.000
+
+₺400 → Nakit
+₺600 → Kart
+
+Dolayısıyla ödeme modeli birden fazla ödeme kaydını desteklemeli.
+
+Kavramsal yapı:
+Order
+   |
+Table Account
+   |
+Payments
+   +-- Cash
+   +-- Card
+   +-- ...
+
+Bu gereksinim kesinleştirilmiştir.
+
+
+14. İPTAL / İADE
+
+İptal ve iade işlemi yalnızca kasa tarafından yönetilecek.
+
+Yetki:
+CUSTOMER  -> Hayır
+WAITER    -> Hayır
+BAR       -> Hayır
+KITCHEN   -> Hayır
+CASHIER   -> Evet
+
+Müşteri iptal/iade talebinde bulunabilir.
+
+Örneğin:
+Müşteri
+ |
+Garson
+ |
+Kasa
+ |
+İptal / İade
+
+İptal ve iade işlemleri audit açısından kayıt altında tutulacak.
+
+
+15. BAR VE MUTFAK ROLLERİ
+
+BAR ve MUTFAK iki ayrı operasyon rolüdür.
+
+BAR
+ |
+Bar ekranı
+
+MUTFAK
+ |
+Mutfak ekranı
+
+Bir mutfak çalışanının bar siparişlerine veya bar çalışanının mutfak siparişlerine erişmesi ilk versiyonda gerekli değildir.
+
+
+16. KESİNLEŞEN ROLLER
+
+Şimdilik sistemdeki roller:
+CUSTOMER
+WAITER
+BAR
+KITCHEN
+CASHIER
+ADMIN
+
+Görevler:
+CUSTOMER
+- Menü
+- Sepet
+- QR sipariş
+- Sipariş takibi
+
+WAITER
+- Manuel sipariş
+- QR sipariş desteği
+- Masa/sipariş operasyonu
+- Hazır siparişleri takip etme
+
+BAR
+- İçecek hazırlama
+- İçecek siparişlerinin hazırlık durumunu yönetme
+
+KITCHEN
+- Yiyecek hazırlama
+- Yiyecek siparişlerinin hazırlık durumunu yönetme
+
+CASHIER
+- Hesap
+- Ödeme
+- İptal
+- İade
+
+ADMIN
+- Sistem yapılandırması
+- Yönetim işlemleri
+
+
+
+18. SİPARİŞ KAYNAĞI
+
+Siparişin kaynağı sistemde tutulacak.
+
+Temel kaynaklar:
+
+QR
+WAITER
+
+Örneğin:
+
+Masa 45
+
+[QR] Türk Kahvesi × 3
+[WAITER] Kola × 1
+
+UI üzerinde kaynaklar küçük sembollerle ayırt edilecek.
+
+QR siparişleri telefon/QR sembolü,
+manuel garson siparişleri el sembolü
+ile gösterilebilir.
+
+Bu ayrım veri modelinde de korunacak.
+
+
+19. SEPET VE ORDER AYRIMI
+
+Sepet ve Order aynı kavram değildir.
+
+CART:
+- Henüz tamamlanmamış müşteri seçimi
+- Ürün eklenebilir
+- Ürün çıkarılabilir
+- Adet değiştirilebilir
+- Modifier/option değiştirilebilir
+- Henüz operasyonel sipariş değildir
+
+ORDER:
+- Sepetin onaylanmasıyla oluşur
+- Tamamlanmış sipariş kaydıdır
+- Operasyon sistemlerine dağıtılır
+- Garson, bar/mutfak ve kasa tarafından işlenebilir
+- Geçmiş kayıt olarak korunur
+
+Temel akış:
+
+MENU
+ |
+CART
+ |
+SİPARİŞİ ONAYLA
+ |
+ORDER
+ |
+Operasyon
+
+
+20. ORDER OLUŞTURMA VE UI AKIŞI
+
+Müşteri sepetini onayladığında backend siparişi oluşturur.
+
+Başarılı sipariş sonrasında kullanıcı sipariş sayfasına yönlendirilir.
+
+Örneğin:
+
+Sepet
+ |
+[SİPARİŞİ ONAYLA]
+ |
+Backend
+ |
+Order oluşturuldu
+ |
+Sipariş sayfası
+
+Örnek:
+
+Siparişiniz alındı.
+Sipariş No: #10452
+Masa: 45
+Durum: Alındı
+
+Bu akış müşterinin aynı sepeti tekrar tekrar göndermesini normal kullanım açısından önlemeye yardımcı olur.
+
+Ancak frontend yönlendirmesi tek başına güvenlik mekanizması olarak kabul edilmeyecek.
+
+Backend tarafında da aynı sepetin tekrar Order'a dönüştürülmesi engellenecek.
+
+Örneğin:
+CART
+ |
+Order oluşturuldu
+ |
+CART = SUBMITTED
+
+Aynı sepet tekrar gönderilmeye çalışılırsa yeni bir Order oluşturulmayacak.
+
+
+21. QR SİPARİŞ GÜVENLİĞİ VE KÖTÜYE KULLANIM KORUMASI
+
+Temel tehdit:
+Kötü niyetli bir kullanıcı masa QR URL'sini ele geçirerek kafede bulunmadan sahte siparişler oluşturabilir.
+
+Örneğin:
+https://site.com/table/45
+
+bilgisine sahip bir saldırgan:
+1000 adet sahte sipariş
+göndererek işletmenin sipariş akışını sekteye uğratabilir.
+Sistem bu problemi QR URL'sini gizleyerek çözmeye çalışmayacak.
+Aşağıdaki mekanizmalar kullanılacak:
+
+
+21.1. MASA URL YAPISI
+
+Masa URL'sinde doğrudan masa numarası kullanılabilir.
+
+Örnek:
+https://site.com/table/45
+
+Random QR token kullanılmayacak.
+Masa numarasının URL'de bulunması güvenlik açığı olarak kabul edilmeyecek.
+Asıl güvenlik sipariş API'sinin kötüye kullanıma dayanıklı olması üzerinden sağlanacak.
+
+
+21.2. TABLE SESSION KULLANIMI
+
+İlk versiyonda aşağıdaki mekanizmalar kullanılmayacak:
+- Table Session
+- Session Token
+- Session Expiration
+- Masa doğrulama kodu
+
+Bunlar QR URL'sinin ele geçirilmesiyle oluşabilecek sahte sipariş probleminin temel çözümü olarak kabul edilmiyor.
+
+
+21.3. RATE LIMITING
+
+Sipariş oluşturma endpoint'i sunucu tarafında rate limiting uygulayacak.
+
+Amaç:
+Aynı kaynak tarafından kısa süre içerisinde aşırı sayıda sipariş oluşturulmasını engellemek.
+Kontrol frontend üzerinde yapılmayacak.
+Frontend buton kilitlemesi yalnızca UX amaçlı olabilir.
+Asıl rate limit backend/API katmanında uygulanacak.
+
+Örnek kavramsal yapı:
+Client
+ |
+API
+ |
+Rate Limiter
+ |
+Order Validation
+ |
+Order Service
+Limitlerin gerçek değerleri gerçek kullanım gözlemleri sonrasında belirlenecek.
+
+
+21.4. QUANTITY LIMIT
+
+Tek bir Order Item için aşırı adet gönderilmesi engellenecek.
+
+Örneğin:
+Kola × 999999
+
+geçerli bir sipariş olarak kabul edilmeyecek.
+Ürün başına maksimum quantity değeri tanımlanabilecek.
+Gerçek limitler ilerleyen gereksinim analizinde belirlenecek.
+
+
+21.5. ABUSE DETECTION
+
+Sistem anormal sipariş davranışlarını tespit edebilecek.
+
+Örneğin:
+Aynı kaynak
+ |
+Aynı masa
+ |
+Çok kısa sürede
+ |
+Çok sayıda Order
+
+gibi davranışlar şüpheli olarak işaretlenebilir.
+
+Başka örnek:
+Kola × 1
+Kola × 1
+Kola × 1
+Kola × 1
+...
+gibi olağandışı tekrarlar abuse detection mekanizması tarafından değerlendirilebilir.
+
+
+21.6. RISK-BASED CAPTCHA
+
+CAPTCHA normal müşteriye her siparişte gösterilmeyecek.
+
+Normal akış:
+Sepet
+ |
+Siparişi Onayla
+ |
+Order
+ |
+Sipariş sayfası
+
+Şüpheli davranış tespit edilirse:
+Sepet
+ |
+Siparişi Onayla
+ |
+Şüpheli davranış
+ |
+CAPTCHA
+şeklinde ek doğrulama uygulanabilecek.
+CAPTCHA birincil kimlik doğrulama mekanizması değil, abuse mitigation mekanizması olacak.
+
+
+21.7. TEMPORARY BLOCKING
+
+Şüpheli davranış devam ederse geçici engelleme uygulanabilecek.
+
+Örnek:
+Normal
+ |
+Şüpheli
+ |
+Rate Limit
+ |
+CAPTCHA
+ |
+Devam eden kötüye kullanım
+ |
+Temporary Block
+
+Geçici blok süresi gerçek kullanım sonrasında belirlenecek.
+
+
+21.8. BACKEND DUPLICATE PROTECTION
+
+UI yönlendirmesi normal kullanıcıların aynı siparişi tekrar göndermesini azaltır.
+Ancak backend de aynı sepetin tekrar Order'a dönüştürülmesini engelleyecek.
+
+Bu nedenle:
+CART
+ |
+Checkout Request
+ |
+Order oluştur
+ |
+Cart = Submitted
+
+Aynı cart tekrar gönderilirse:
+"Bu sepet zaten siparişe dönüştürülmüş."
+benzeri bir sonuç döndürülerek ikinci Order oluşturulmayacak.
+Bu koruma basit seviyede tutulacak; gereksiz karmaşık idempotency altyapısı oluşturulmayacak.
+
+
+21.9. FRONTEND VE BACKEND SORUMLULUĞU
+
+Frontend:
+- Sipariş gönderme butonunu geçici olarak devre dışı bırakabilir.
+- Başarılı sipariş sonrasında sipariş sayfasına yönlendirebilir.
+- Kullanıcıya sipariş durumunu gösterebilir.
+
+Backend:
+- Rate limiting
+- Quantity validation
+- Abuse detection
+- CAPTCHA doğrulaması
+- Temporary blocking
+- Cart tekrar gönderim kontrolü
+- Order validation
+işlemlerini gerçekleştirecek. Güvenlik kontrolleri frontend'e güvenilerek yapılmayacak.
+
+
+22. DOMAIN YAPISI
+
+Henüz veritabanı şeması değildir; kavramsal modeldir.
+                    TABLE
+                      |
+                 QR CONTEXT
+                      |
+          +-----------+-----------+
+          |           |           |
+       DEVICE       DEVICE      DEVICE
+          |           |           |
+          +-----------+-----------+
+                      |
+                    CART
+                      |
+                 CONFIRM
+                      |
+                    ORDER
+                      |
+          +-----------+-----------+
+          |           |           |
+      ORDER ITEM   ORDER ITEM   ORDER ITEM
+          |           |           |
+         BAR        KITCHEN       BAR
+          |           |
+      PREPARING   PREPARING
+          |           |
+      COMPLETED   COMPLETED
+          |           |
+          +-----------+-----------+
+                      |
+                TABLE ACCOUNT
+                      |
+                  PAYMENTS
+                      |
+                   CLOSED
+
+Buradaki temel ayrımlar:
+
+Masa:
+Sistemin merkezindeki fiziksel varlık.
+
+Müşteri:
+Geçici aktör.
+
+QR:
+Masaya erişim sağlayan fiziksel giriş noktası.
+
+Sepet:
+Geçici, henüz tamamlanmamış müşteri seçimi.
+
+Order:
+Kalıcı operasyon kaydı.
+
+Order Item:
+Hazırlama operasyonunun temel birimi.
+
+Table Account:
+Masa hesabının ve ödeme sürecinin temel birimi.
+
+Payment:
+Masa hesabına yapılan ödeme kaydı.
+
+
+23. FAZ 1 DURUMU
+Masa, sipariş, hazırlama, kasa, kullanıcı rolleri ve QR sipariş güvenliği tarafındaki temel kuralların büyük bölümü kesinleştirilmiştir.
+FAZ 1 henüz tamamlanmamıştır.
+
+Sıradaki kritik konu:
+BİLDİRİMLER VE DURUM GEÇİŞLERİ
+
+Aşağıdaki olayların her biri için:
+- Hangi ekranlara bildirim gidecek?
+- Hangi rol görecek?
+- Hangi durumda işlem yapılabilir?
+- Hangi durumda işlem yapılamaz?
+- İşlem sonrası hangi durum oluşur?
+- Gerçek zamanlı bildirim gerekli mi?
+
+soruları netleştirilecektir.
+
+İncelenecek temel olaylar:
+- QR siparişi oluşturuldu
+- QR siparişi iptal edildi
+- Garson sipariş oluşturdu
+- Garson sipariş değiştirdi
+- Bar siparişi aldı
+- Bar hazırlamaya başladı
+- Bar tamamladı
+- Mutfak siparişi aldı
+- Mutfak hazırlamaya başladı
+- Mutfak tamamladı
+- Garson siparişi teslim aldı
+- Müşteri hesap istedi
+- Kasa ödeme aldı
+- Kasa siparişi iptal etti
+- Kasa iade yaptı
+- Masa kapandı

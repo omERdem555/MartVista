@@ -1,0 +1,23 @@
+Siparişlerin tamamı servis edildikten sonra:
+Masa 45
+
+Toplam: ₺600
+
+Ödeme bekleniyor
+
+Kasa:
+Kart
+
+seçerse:
+ÖDEME ALINDI
+
+olur.
+
+Ardından:
+Masa 45
+↓
+Hesap kapandı
+↓
+Masa BOŞ
+
+olabilir.

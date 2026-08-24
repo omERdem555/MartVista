@@ -1,0 +1,53 @@
+Gerçek kullanım:
+Müşteri Masa 45'e oturur
+        ↓
+QR okutur
+        ↓
+Masa 45 menüsü açılır
+        ↓
+Sıcak Kahveler
+        ↓
+Türk Kahvesi
+        ↓
+Adet: 2
+        ↓
+Tercihler / Not: Biri orta diğeri sade
+        ↓
+Sepete ekle
+        ↓
+Sepet
+        ↓
+Siparişi Onayla
+        ↓
+ORDER #10452
+SOURCE = QR
+TABLE = 45
+        ↓
+       Backend
+        │
+   ┌────┼─────┐
+   ↓    ↓     ↓
+Garson Bar   Mutfak
+        │
+        ↓
+     Hazırlama
+        │
+        ↓
+      Hazır
+        │
+        ↓
+      Garson
+        │
+        ↓
+      Servis
+        │
+        ↓
+       Kasa
+        │
+        ↓
+      Ödeme
+        │
+        ↓
+     Masa kapanır
+
+Bu sistemin ana happy path'i olacak.

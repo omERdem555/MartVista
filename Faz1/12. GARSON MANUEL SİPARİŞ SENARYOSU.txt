@@ -1,0 +1,22 @@
+İkinci ana senaryo:
+Garson
+  ↓
+Masa 45
+  ↓
+Sipariş oluştur
+  ↓
+Ürün seç
+  ↓
+Türk Kahvesi × 2
+  ↓
+Siparişi gönder
+  ↓
+ORDER #10453
+SOURCE = WAITER
+  ↓
+Backend
+  ├──→ Bar
+  ├──→ Mutfak
+  └──→ Kasa
+  
+Garson tarafından oluşturulduğu için müşteri tarafındaki sepete ihtiyaç yok.

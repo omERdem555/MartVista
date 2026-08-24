@@ -1,0 +1,35 @@
+Burada MANAGER rolünü de ayrı değerlendirmek istiyorum.
+
+Çünkü:
+
+ADMIN
+
+ile:
+
+MANAGER
+
+aynı şey olmak zorunda değil.
+
+Örneğin:
+ADMIN
+
+Teknik/sistem yetkileri:
+
+Kullanıcı yönetimi
+Rol yönetimi
+Sistem ayarları
+Ürün/kategori yönetimi
+Masa yönetimi
+
+
+MANAGER
+
+Operasyonel yönetim:
+
+Günlük satış
+Siparişler
+Masalar
+Personel operasyonu
+Raporlar
+
+Bu ayrımı ileride kesinleştireceğiz.

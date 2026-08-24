@@ -1,0 +1,39 @@
+Bence sistemin en önemli gerçek hayat senaryolarından biri bu.
+
+Müşteri:
+📱 QR
+Kola × 1
+Türk Kahvesi × 1
+
+sipariş verir.
+
+Ardından garson:
+✋
+Masa 45
+Kola × 1
+
+eklemek ister.
+
+Sistem:
+Masa 45'te:
+
+📱 Kola × 1
+
+Yeni ekleme:
+
+✋ Kola × 1
+
+Kola zaten mevcut.
+Yine de eklemek istiyor musunuz?
+
+[VAZGEÇ] [EKLE]
+
+diyebilir.
+
+Onaylanırsa:
+ORDER #10452
+├── 📱 Kola × 1
+├── 📱 Türk Kahvesi × 1
+└── ✋ Kola × 1
+
+Ve her sipariş masanın hesabına bağlanarak farklı zamanlarda gelebileceği için bir masa altında birden fazla sipariş kaydına izin verilmesi ve birden fazla sipariş alınmasını sağlıyor.

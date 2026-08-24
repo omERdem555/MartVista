@@ -1,0 +1,41 @@
+Şimdi sistemin merkezine gelelim.
+
+Bir siparişin yaşam döngüsünü başlangıçta şöyle görüyorum:
+SEPET
+  │
+  │ Siparişi onayla
+  ▼
+YENİ
+  │
+  ▼
+ALINDI
+  │
+  ▼
+HAZIRLANIYOR
+  │
+  ▼
+HAZIR
+  │
+  ▼
+SERVİS EDİLDİ
+  │
+  ▼
+HESAPTA
+  │
+  ▼
+ÖDENDİ
+
+Fakat burada önemli bir problem var.
+
+Tek bir Order Status alanı yeterli olmayabilir.
+
+Çünkü aynı anda:
+Bar → Hazır
+Mutfak → Hazırlanıyor
+Garson → Servis bekliyor
+Kasa → Ödenmedi
+olabilir.
+
+Bu nedenle ileride sipariş ile sipariş kalemlerinin/istasyon işlemlerinin durumlarını birbirinden ayırmamız gerekebilir.
+
+Bu önemli bir mimari karar olacak.

@@ -1,0 +1,34 @@
+Müşteri sistemin dış kullanıcılarından biri.
+
+Yapabilecekleri
+QR kod okutmak
+Menüye erişmek
+Kategorileri görüntülemek
+Ürün detaylarını görüntülemek
+Ürün seçeneklerini seçmek
+Sepete ürün eklemek
+Sepetten ürün çıkarmak
+Adet değiştirmek
+Ürün notu eklemek
+Sepeti onaylamak
+Sipariş oluşturmak
+Kendi siparişlerini görmek
+Sipariş durumunu takip etmek
+Gerekirse garson çağırmak
+Hesap istemek
+
+
+
+Müşterinin yapamayacağı şeyler
+
+Müşterinin:
+
+başka masanın siparişini görmesi,
+başka müşterinin siparişini değiştirmesi,
+ürün fiyatını değiştirmesi,
+sipariş durumunu manipüle etmesi,
+personel ekranlarına erişmesi
+
+mümkün olmamalı.
+
+Burada QR kod → masa → müşteri oturumu ilişkisi ileride önemli olacak.

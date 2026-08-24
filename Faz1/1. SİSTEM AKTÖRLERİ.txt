@@ -1,0 +1,15 @@
+
+                    KAFE SİSTEMİ
+                         │
+       ┌─────────────────┼─────────────────┐
+       │                 │                 │
+    MÜŞTERİ            PERSONEL         YÖNETİM
+       │                 │                 │
+       │        ┌────────┼────────┐        │
+       │        │        │        │        │
+       │      GARSON     BAR     KASA    ADMIN
+       │               MUTFAK
+       │
+       └──── QR / SEPET / SİPARİŞ
+
+Bunlara ek olarak sistem açısından otomatik sistem servislerini de aktör olarak değerlendireceğiz.

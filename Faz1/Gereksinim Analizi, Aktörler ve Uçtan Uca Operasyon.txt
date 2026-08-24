@@ -1,0 +1,16 @@
+AMAÇ
+
+Bu fazda henüz teknoloji, veritabanı veya kod konuşmayacağız.
+
+Önce sistemin gerçek dünyadaki karşılığını çıkaracağız:
+
+Sistemde kimler var?
+Kim hangi işlemi yapıyor?
+Sipariş hangi aşamalardan geçiyor?
+Hangi olay kime bildiriliyor?
+Hangi aktör hangi veriyi görebiliyor?
+Bir siparişin yaşam döngüsü nedir?
+Masa ne zaman boş/dolu kabul ediliyor?
+QR ve manuel sipariş aynı sipariş sistemi içinde nasıl birleşiyor?
+
+Bu faz tamamlandığında elimizde uygulanabilir bir functional requirements tabanı olacak.
