@@ -1,0 +1,28 @@
+FAZ 5'te veritabanını elle oluşturmayacağız.
+
+Migration sistemi kullanılacak.
+
+Plan:
+    Initial Migration
+        ↓
+    001_create_enums
+        ↓
+    002_create_tables
+        ↓
+    003_create_master_data
+        ↓
+    004_create_orders
+        ↓
+    005_create_payments_notifications_audit
+        ↓
+    ...
+
+Ancak migration dosyalarının isimlendirmesini FAZ 5'te kullanılan migration aracına göre belirleyeceğiz.
+
+Temel kural:
+    Database schema
+        ↑
+    Migration
+        ↑
+    ORM Model
+şeklinde kontrol edilecek. Production database üzerinde manuel CREATE TABLE işlemleri yapılmayacak.

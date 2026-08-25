@@ -1,0 +1,20 @@
+| #  | Tablo                | Amaç                                 |
+| -- | -------------------- | ------------------------------------ |
+| 1  | `tables`             | Fiziksel kafeterya masaları          |
+| 2  | `table_sessions`     | Masanın belirli kullanım oturumu     |
+| 3  | `categories`         | Ürün kategorileri                    |
+| 4  | `products`           | Menü ürünleri                        |
+| 5  | `product_options`    | Ürün seçenekleri                     |
+| 6  | `users`              | Personel kullanıcıları               |
+| 7  | `roles`              | Personel rolleri                     |
+| 8  | `user_roles`         | Kullanıcı-rol ilişkisi               |
+| 9  | `customer_sessions`  | QR üzerinden müşteri oturumu         |
+| 10 | `carts`              | Geçici müşteri sepeti                |
+| 11 | `cart_items`         | Sepet ürünleri                       |
+| 12 | `orders`             | Gerçekleşmiş sipariş                 |
+| 13 | `order_items`        | Siparişteki ürünler                  |
+| 14 | `order_item_options` | Sipariş sırasında seçilen seçenekler |
+| 15 | `account_requests`   | Hesap isteme işlemi                  |
+| 16 | `payments`           | Ödeme kayıtları                      |
+| 17 | `notifications`      | Personel bildirimleri                |
+| 18 | `audit_logs`         | Sistem işlem geçmişi                 |

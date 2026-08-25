@@ -1,0 +1,13 @@
+Many-to-many ilişki:
+    User
+    │
+    ├── WAITER
+    └── CASHIER
+
+| Kolon     | Tip  |
+| --------- | ---- |
+| `user_id` | UUID |
+| `role_id` | UUID |
+
+Primary key:
+    (user_id, role_id)

@@ -1,0 +1,14 @@
+| Kolon           | Tip          | Nullable |
+| --------------- | ------------ | -------: |
+| `id`            | UUID         |    Hayır |
+| `username`      | VARCHAR(100) |    Hayır |
+| `password_hash` | TEXT         |    Hayır |
+| `full_name`     | VARCHAR(150) |    Hayır |
+| `is_active`     | BOOLEAN      |    Hayır |
+| `created_at`    | TIMESTAMPTZ  |    Hayır |
+| `updated_at`    | TIMESTAMPTZ  |    Hayır |
+| `last_login_at` | TIMESTAMPTZ  |     Evet |
+
+username:
+    UNIQUE
+olacak.

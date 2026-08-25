@@ -1,0 +1,8 @@
+| Kolon                 | Tip         | Nullable |
+| --------------------- | ----------- | -------: |
+| `id`                  | UUID        |    Hayır |
+| `customer_session_id` | UUID        |    Hayır |
+| `created_at`          | TIMESTAMPTZ |    Hayır |
+| `updated_at`          | TIMESTAMPTZ |    Hayır |
+
+Bir customer session için tek aktif cart yaklaşımı kullanılacak.

@@ -1,0 +1,7 @@
+Tüm tarih alanlarında:
+    TIMESTAMPTZ
+kullanılacak. Backend UTC ile çalışacak.
+
+Frontend gerektiğinde:
+    Europe/Istanbul
+üzerinden gösterecek. Bu özellikle raporlama ve production ortamında önemli.

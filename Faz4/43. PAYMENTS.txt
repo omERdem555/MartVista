@@ -1,0 +1,23 @@
+| Kolon                  | Tip            | Nullable |
+| ---------------------- | -------------- | -------: |
+| `id`                   | UUID           |    Hayır |
+| `table_session_id`     | UUID           |    Hayır |
+| `processed_by_user_id` | UUID           |    Hayır |
+| `amount`               | NUMERIC(12,2)  |    Hayır |
+| `method`               | PAYMENT_METHOD |    Hayır |
+| `status`               | PAYMENT_STATUS |    Hayır |
+| `external_reference`   | VARCHAR(150)   |     Evet |
+| `created_at`           | TIMESTAMPTZ    |    Hayır |
+| `processed_at`         | TIMESTAMPTZ    |     Evet |
+
+Payment method:
+    CASH
+    CARD
+
+İleride başka ödeme yöntemleri eklenebilir.
+
+Payment status:
+    PENDING
+    COMPLETED
+    CANCELLED
+    REFUNDED

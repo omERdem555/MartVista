@@ -1,0 +1,20 @@
+| Kolon         | Tip                 | Nullable |
+| ------------- | ------------------- | -------: |
+| `id`          | UUID                |    Hayır |
+| `category_id` | UUID                |    Hayır |
+| `name`        | VARCHAR(150)        |    Hayır |
+| `description` | TEXT                |     Evet |
+| `price`       | NUMERIC(12,2)       |    Hayır |
+| `station`     | PREPARATION_STATION |    Hayır |
+| `image_url`   | TEXT                |     Evet |
+| `is_active`   | BOOLEAN             |    Hayır |
+| `created_at`  | TIMESTAMPTZ         |    Hayır |
+| `updated_at`  | TIMESTAMPTZ         |    Hayır |
+
+Station:
+    DIRECT
+    BAR
+    KITCHEN
+
+Constraint
+    price >= 0

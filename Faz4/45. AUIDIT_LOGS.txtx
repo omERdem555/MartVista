@@ -1,0 +1,20 @@
+| Kolon           | Tip         | Nullable |
+| --------------- | ----------- | -------: |
+| `id`            | UUID        |    Hayır |
+| `actor_user_id` | UUID        |     Evet |
+| `entity_type`   | VARCHAR(50) |    Hayır |
+| `entity_id`     | UUID        |    Hayır |
+| `action`        | VARCHAR(50) |    Hayır |
+| `old_value`     | JSONB       |     Evet |
+| `new_value`     | JSONB       |     Evet |
+| `metadata`      | JSONB       |     Evet |
+| `created_at`    | TIMESTAMPTZ |    Hayır |
+
+Bu tabloya:
+    Order created
+    Order status changed
+    Payment completed
+    Payment cancelled
+    Account requested
+    Table closed
+gibi operasyonlar yazılabilir.

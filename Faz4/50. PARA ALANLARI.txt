@@ -1,0 +1,13 @@
+Para için:
+    NUMERIC(12,2)
+kullanılacak.
+
+Asla:
+    FLOAT
+    REAL
+    DOUBLE
+kullanılmayacak.
+
+Örneğin:
+    125.50
+doğrudan doğru şekilde saklanır.

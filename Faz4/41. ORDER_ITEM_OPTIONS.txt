@@ -1,0 +1,13 @@
+| Kolon                  | Tip           | Nullable |
+| ---------------------- | ------------- | -------: |
+| `id`                   | UUID          |    Hayır |
+| `order_item_id`        | UUID          |    Hayır |
+| `product_option_id`    | UUID          |     Evet |
+| `option_name_snapshot` | VARCHAR(100)  |    Hayır |
+| `price_delta`          | NUMERIC(12,2) |    Hayır |
+
+product_option_id nullable olabilir.
+
+Çünkü option sonradan silinse bile sipariş geçmişindeki:
+    Ekstra Peynir +20 TL
+kaybolmamalı.

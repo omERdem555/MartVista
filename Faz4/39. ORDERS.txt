@@ -1,0 +1,25 @@
+| Kolon                 | Tip           | Nullable |
+| --------------------- | ------------- | -------: |
+| `id`                  | UUID          |    Hayır |
+| `table_session_id`    | UUID          |    Hayır |
+| `customer_session_id` | UUID          |     Evet |
+| `created_by_user_id`  | UUID          |     Evet |
+| `source`              | ORDER_SOURCE  |    Hayır |
+| `status`              | ORDER_STATUS  |    Hayır |
+| `subtotal`            | NUMERIC(12,2) |    Hayır |
+| `discount_total`      | NUMERIC(12,2) |    Hayır |
+| `total`               | NUMERIC(12,2) |    Hayır |
+| `created_at`          | TIMESTAMPTZ   |    Hayır |
+| `updated_at`          | TIMESTAMPTZ   |    Hayır |
+
+Source:
+    QR
+    WAITER
+Neden created_by_user_id nullable?
+
+QR siparişinde:
+    created_by_user_id = NULL
+
+Garson siparişinde:
+    created_by_user_id = WAITER user
+olacak.

@@ -1,0 +1,21 @@
+| Kolon               | Tip               | Nullable |
+| ------------------- | ----------------- | -------: |
+| `id`                | UUID              |    Hayır |
+| `recipient_user_id` | UUID              |    Hayır |
+| `type`              | NOTIFICATION_TYPE |    Hayır |
+| `title`             | VARCHAR(150)      |    Hayır |
+| `message`           | TEXT              |    Hayır |
+| `is_read`           | BOOLEAN           |    Hayır |
+| `created_at`        | TIMESTAMPTZ       |    Hayır |
+| `read_at`           | TIMESTAMPTZ       |     Evet |
+
+Burada notification'ın hangi entity'den kaynaklandığını takip etmek için:
+    entity_type
+    entity_id
+alanlarını da ekliyoruz.
+
+Böylece:
+    Notification
+    ↓
+    Order #1023
+ilişkisi kurulabilir.

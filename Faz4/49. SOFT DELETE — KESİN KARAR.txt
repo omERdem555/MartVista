@@ -1,0 +1,23 @@
+Soft delete yalnızca master data tarafında:
+    products
+    categories
+    product_options
+    users
+    tables
+için değerlendirilecek.
+
+Ancak bu tablolar için bile ana operasyon kuralı:
+    is_active = false
+olacak.
+
+Transactional tablolar:
+    table_sessions
+    carts
+    cart_items
+    orders
+    order_items
+    account_requests
+    payments
+    notifications
+    audit_logs
+silinmeyecek.

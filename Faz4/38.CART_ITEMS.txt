@@ -1,0 +1,13 @@
+| Kolon        | Tip           | Nullable |
+| ------------ | ------------- | -------: |
+| `id`         | UUID          |    Hayır |
+| `cart_id`    | UUID          |    Hayır |
+| `product_id` | UUID          |    Hayır |
+| `quantity`   | INTEGER       |    Hayır |
+| `unit_price` | NUMERIC(12,2) |    Hayır |
+| `created_at` | TIMESTAMPTZ   |    Hayır |
+| `updated_at` | TIMESTAMPTZ   |    Hayır |
+
+Buradaki unit_price, cart oluşturulduğundaki fiyat snapshot'ı olarak kullanılabilir.
+
+Ancak nihai fiyat checkout sırasında tekrar backend tarafından doğrulanacak.

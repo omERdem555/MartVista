@@ -1,0 +1,13 @@
+| Kolon        | Tip         | Nullable | Açıklama        |
+| ------------ | ----------- | -------: | --------------- |
+| `id`         | UUID        |    Hayır | PK              |
+| `number`     | INTEGER     |    Hayır | Masa numarası   |
+| `capacity`   | SMALLINT    |    Hayır | Kişi kapasitesi |
+| `is_active`  | BOOLEAN     |    Hayır | Kullanımda mı   |
+| `created_at` | TIMESTAMPTZ |    Hayır | Oluşturulma     |
+| `updated_at` | TIMESTAMPTZ |    Hayır | Güncellenme     |
+
+Constraint
+    number > 0
+    capacity > 0
+    UNIQUE(number)

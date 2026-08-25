@@ -1,0 +1,68 @@
+Tables
+    UNIQUE(number)
+
+Table Sessions
+    INDEX(table_id)
+    INDEX(status)
+    INDEX(opened_at)
+
+    UNIQUE(table_id)
+    WHERE status = OPEN
+
+
+Products
+    INDEX(category_id)
+    INDEX(station)
+    INDEX(is_active)
+
+Orders
+    INDEX(table_session_id)
+    INDEX(status)
+    INDEX(created_at)
+    INDEX(source)
+
+Order Items
+    INDEX(order_id)
+    INDEX(station, status)
+    INDEX(status)
+    INDEX(created_at)
+
+Özellikle Bar:
+    WHERE station = BAR
+    AND status IN (...)
+
+Mutfak:
+    WHERE station = KITCHEN
+    AND status IN (...)
+
+sorgularını hızlandıracak.
+
+Customer Sessions
+    UNIQUE(session_token_hash)
+    INDEX(table_session_id)
+    INDEX(status)
+    INDEX(expires_at)
+
+Carts
+    UNIQUE(customer_session_id)
+
+Cart Items
+    INDEX(cart_id)
+
+Account Requests
+    UNIQUE(table_session_id)
+    INDEX(status)
+
+Payments
+    INDEX(table_session_id)
+    INDEX(status)
+    INDEX(created_at)
+
+Notifications
+    INDEX(recipient_user_id, is_read)
+    INDEX(created_at)
+
+Audit Logs
+    INDEX(entity_type, entity_id)
+    INDEX(actor_user_id)
+    INDEX(created_at)

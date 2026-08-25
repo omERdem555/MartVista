@@ -1,0 +1,13 @@
+| Kolon        | Tip         |
+| ------------ | ----------- |
+| `id`         | UUID        |
+| `name`       | ROLE        |
+| `created_at` | TIMESTAMPTZ |
+
+
+Role:
+    WAITER
+    BAR
+    KITCHEN
+    CASHIER
+    ADMIN

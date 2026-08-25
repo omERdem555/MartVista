@@ -1,0 +1,53 @@
+role
+    WAITER
+    BAR
+    KITCHEN
+    CASHIER
+    ADMIN
+
+preparation_station
+    DIRECT
+    BAR
+    KITCHEN
+
+order_source
+    QR
+    WAITER
+
+order_status
+    RECEIVED
+    PREPARING
+    READY
+    SERVED
+    CANCELLED
+
+order_item_status
+    NEW
+    PREPARING
+    READY
+    SERVED
+    CANCELLED
+
+table_session_status
+    OPEN
+    CLOSED
+
+customer_session_status
+    ACTIVE
+    EXPIRED
+    REVOKED
+
+account_request_status
+    REQUESTED
+    HANDLED
+    CANCELLED
+
+payment_method
+    CASH
+    CARD
+
+payment_status
+    PENDING
+    COMPLETED
+    CANCELLED
+    REFUNDED

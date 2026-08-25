@@ -1,0 +1,31 @@
+| Kolon       | Tip                  | Nullable |
+| ----------- | -------------------- | -------: |
+| `id`        | UUID                 |    Hayır |
+| `table_id`  | UUID                 |    Hayır |
+| `status`    | TABLE_SESSION_STATUS |    Hayır |
+| `opened_at` | TIMESTAMPTZ          |    Hayır |
+| `closed_at` | TIMESTAMPTZ          |     Evet |
+
+Status:
+    OPEN
+    CLOSED
+
+Önemli karar
+    ACCOUNT_REQUESTED veya PAYMENT_PENDING TableSession status'u olmayacak.
+
+Bunlar kendi entity'lerinde yönetilecek.
+
+Dolayısıyla:
+    TableSession
+    OPEN
+    │
+    ├── AccountRequest
+    └── Payment
+    │
+    CLOSED
+daha temiz.
+
+Constraint
+Aynı masada aynı anda yalnızca bir OPEN session:
+    UNIQUE(table_id) WHERE status = 'OPEN'
+PostgreSQL partial unique index kullanılacak.

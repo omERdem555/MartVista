@@ -1,0 +1,24 @@
+| Kolon                   | Tip                 | Nullable |
+| ----------------------- | ------------------- | -------: |
+| `id`                    | UUID                |    Hayır |
+| `order_id`              | UUID                |    Hayır |
+| `product_id`            | UUID                |    Hayır |
+| `station`               | PREPARATION_STATION |    Hayır |
+| `status`                | ORDER_ITEM_STATUS   |    Hayır |
+| `product_name_snapshot` | VARCHAR(150)        |    Hayır |
+| `unit_price`            | NUMERIC(12,2)       |    Hayır |
+| `quantity`              | INTEGER             |    Hayır |
+| `total_price`           | NUMERIC(12,2)       |    Hayır |
+| `created_at`            | TIMESTAMPTZ         |    Hayır |
+| `updated_at`            | TIMESTAMPTZ         |    Hayır |
+
+Kritik karar
+    station burada Product'tan tekrar snapshot alınacak.
+Çünkü ürünün station'ı sonradan değişebilir.
+
+Örneğin:
+    Bugün:
+    Kola → DIRECT
+yarın admin yanlışlıkla:
+    Kola → BAR
+yaparsa eski siparişin operasyon kaydı değişmemeli.

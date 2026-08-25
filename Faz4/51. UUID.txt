@@ -1,0 +1,21 @@
+Primary key'lerde:
+    UUI
+kullanacağız.
+
+Özellikle QR tarafında tahmin edilebilir:
+    1
+    2
+    3
+    4
+    5
+gibi ID'lerin dışarı açılmasını istemiyoruz.
+
+Örneğin:
+    /orders/1
+    /orders/2
+    /orders/3
+
+yerine:
+    /orders/550e8400-e29b-41d4-a716-446655440000
+gibi değerler kullanılacak.
+Bu tek başına güvenlik mekanizması değildir; fakat enumeration riskini azaltır.

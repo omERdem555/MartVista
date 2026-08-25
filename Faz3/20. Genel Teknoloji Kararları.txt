@@ -21,4 +21,3 @@
 | Repository       | Monorepo                             |
 | Microservices    | Hayır                                |
 | Source of Truth  | PostgreSQL                           |
-

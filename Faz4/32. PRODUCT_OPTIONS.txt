@@ -1,0 +1,26 @@
+Örneğin:
+    Hamburger
+    ├── Ekstra Peynir +20
+    ├── Ekstra Sos +5
+    └── Acısız +0
+
+| Kolon         | Tip           | Nullable |
+| ------------- | ------------- | -------: |
+| `id`          | UUID          |    Hayır |
+| `product_id`  | UUID          |    Hayır |
+| `name`        | VARCHAR(100)  |    Hayır |
+| `price_delta` | NUMERIC(12,2) |    Hayır |
+| `is_required` | BOOLEAN       |    Hayır |
+| `is_active`   | BOOLEAN       |    Hayır |
+| `created_at`  | TIMESTAMPTZ   |    Hayır |
+| `updated_at`  | TIMESTAMPTZ   |    Hayır |
+
+price_delta negatif olabilir.
+Örneğin:
+    Normal sos      +0
+    Ekstra peynir  +20
+    Peynirsiz       -10
+
+Dolayısıyla:,
+    price_delta >= 0
+kullanmayacağız.

@@ -1,0 +1,31 @@
+22. ORDER STATUS NASIL HESAPLANACAK?
+
+Burada önemli bir mimari karar daha veriyoruz:
+    Order status manuel olarak bağımsız şekilde değiştirilmemeli.
+Order Item'lar üzerinden aggregate edilecek.
+
+Örneğin:
+    ITEM 1 → READY
+    ITEM 2 → READY
+    ITEM 3 → PREPARING
+
+Order:
+    PREPARING
+olacak.
+
+Hepsi:
+    READY
+
+olduğunda:
+    READY
+olacak.
+
+Hepsi:
+    SERVED
+
+olduğunda:
+    SERVED
+olacak.
+
+Bu nedenle orders.status veritabanında tutulabilir; ancak source of truth Order Item status'leridir.
+Bu, sorguları kolaylaştırmak için denormalized aggregate alanı olarak değerlendirilebilir.

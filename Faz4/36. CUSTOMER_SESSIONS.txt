@@ -1,0 +1,15 @@
+| Kolon                | Tip                     | Nullable |
+| -------------------- | ----------------------- | -------: |
+| `id`                 | UUID                    |    Hayır |
+| `table_session_id`   | UUID                    |    Hayır |
+| `session_token_hash` | TEXT                    |    Hayır |
+| `status`             | CUSTOMER_SESSION_STATUS |    Hayır |
+| `created_at`         | TIMESTAMPTZ             |    Hayır |
+| `last_activity_at`   | TIMESTAMPTZ             |    Hayır |
+| `expires_at`         | TIMESTAMPTZ             |    Hayır |
+
+Status:
+    ACTIVE
+    EXPIRED
+    REVOKED
+Burada plaintext session token database'e yazılmayacak. Sadece hash tutulacak.
