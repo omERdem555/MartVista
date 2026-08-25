@@ -1,0 +1,38 @@
+Amaç
+
+Henüz business logic yazmadan FastAPI projesinin düzgün klasör yapısını oluşturmak.
+
+Oluşturulacak yapı:
+    MartıVista/
+    │
+    ├── backend/
+    │   │
+    │   ├── app/
+    │   │   ├── api/
+    │   │   ├── core/
+    │   │   ├── db/
+    │   │   ├── models/
+    │   │   ├── repositories/
+    │   │   ├── schemas/
+    │   │   ├── services/
+    │   │   └── main.py
+    │   │
+    │   ├── alembic/
+    │   ├── tests/
+    │   ├── .env
+    │   ├── .env.example
+    │   ├── alembic.ini
+    │   ├── pyproject.toml
+    │   └── README.md
+    │
+    ├── frontend/
+    │
+    ├── Faz1/
+    ├── Faz2/
+    ├── Faz3/
+    ├── Faz4/
+    │
+    ├── FAZLAR.md
+    └── GENEL YAPI.md
+
+Burada özellikle backend/ klasörü daha önce olmadığı için sıfırdan oluşturulacak.

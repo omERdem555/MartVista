@@ -1,0 +1,8 @@
+Üç farklı logging yaklaşımının temeli:
+    Application Log
+    Security Log
+    Audit Log
+ayrılacak.
+
+Audit log zaten FAZ 4'te database entity olarak tanımlandı.
+Burada logging altyapısı kurulacak.

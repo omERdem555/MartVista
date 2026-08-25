@@ -1,0 +1,16 @@
+Örneğin:
+    TableRepository
+    ProductRepository
+    OrderRepository
+    UserRepository
+gibi repository'ler oluşturulacak.
+Ancak burada bütün repository'leri şimdiden doldurmayacağız.
+
+Temel pattern kurulacak:
+    Service
+    ↓
+    Repository
+    ↓
+    SQLAlchemy
+    ↓
+    PostgreSQL

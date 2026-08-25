@@ -1,0 +1,10 @@
+Henüz bütün sistemi test etmiyoruz.
+
+Sadece test altyapısını kuruyoruz:
+    pytest
+    pytest-asyncio
+    HTTP client
+    test database strategy
+    fixtures
+
+Böylece FAZ 6'dan itibaren yazılan özellikler test edilebilir olacak.

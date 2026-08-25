@@ -1,0 +1,11 @@
+Merkezi hata yönetimi oluşturulacak.
+
+Örneğin:
+    Validation Error
+    Not Found
+    Conflict
+    Unauthorized
+    Forbidden
+    Internal Error
+
+gibi durumların API'de tutarlı response üretmesi sağlanacak.

@@ -1,0 +1,15 @@
+Amaç
+    Backend ile PostgreSQL arasında temel bağlantıyı kurmak.
+
+FastAPI
+   ↓
+SQLAlchemy
+   ↓
+PostgreSQL
+
+Burada:
+    async engine
+    async session
+    session factory
+    declarative base
+oluşturulacak. Henüz business repository yazılmayacak.

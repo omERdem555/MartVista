@@ -1,0 +1,24 @@
+FAZ 4'te kesinleştirdiğimiz tablolar artık SQLAlchemy modellerine dönüştürülecek.
+
+Örneğin:
+    tables
+    table_sessions
+    categories
+    products
+    product_options
+    users
+    roles
+    user_roles
+    customer_sessions
+    carts
+    cart_items
+    orders
+    order_items
+    order_item_options
+    account_requests
+    payments
+    notifications
+    audit_logs
+
+Bu aşamada önemli nokta:
+    FAZ 4'te karar verdiğimiz veri modelini değiştirmeden koda aktarmak.

@@ -1,0 +1,77 @@
+Amaç
+FastAPI tabanlı backend'in çalışan iskeletini oluşturmak.
+Bu aşamada henüz:
+    Login
+    JWT
+    RBAC
+    QR müşteri akışı
+    Sipariş oluşturma
+    Bar
+    Mutfak
+    Kasa
+gibi operasyon modüllerini geliştirmiyoruz.
+Önce bunların üzerine kurulacağı altyapıyı oluşturacağız.
+
+Teknoloji
+    Python
+    FastAPI
+    SQLAlchemy 2.x
+    Alembic
+    PostgreSQL
+    Pydantic
+    Redis
+    pytest
+
+Mimari:
+    FastAPI
+    │
+    ├── API
+    │
+    ├── Services
+    │
+    ├── Repositories
+    │
+    ├── Models
+    │
+    ├── Schemas
+    │
+    ├── Core
+    │
+    └── Database
+            │
+            ▼
+    PostgreSQL
+
+
+
+FAZ 5'in sonunda elimizde ne olacak?
+
+Şuna ulaşacağız:
+                    FRONTEND
+                       │
+                       ▼
+                    FastAPI
+                       │
+              ┌────────┴────────┐
+              │                 │
+             API             Health
+              │
+           Service
+              │
+         Repository
+              │
+          SQLAlchemy
+              │
+         PostgreSQL
+
+
+           Alembic
+              │
+              ▼
+      Database Migrations
+
+
+           pytest
+              │
+              ▼
+         Test System

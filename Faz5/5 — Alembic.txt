@@ -1,0 +1,15 @@
+Amaç
+    Database schema'nın migration üzerinden yönetilmesi.
+
+Akış:
+    SQLAlchemy Models
+            ↓
+        Alembic
+            ↓
+        Migration
+            ↓
+    PostgreSQL
+
+Database'e elle:
+    CREATE TABLE ...
+yapmayacağız. İlk migration oluşturulacak.

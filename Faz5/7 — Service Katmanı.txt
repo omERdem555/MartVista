@@ -1,0 +1,10 @@
+Business logic'in API endpoint'lerine gömülmesini engelleyeceğiz.
+
+Örneğin ileride:
+    OrderService
+        ↓
+    OrderRepository
+olacak.
+
+Ama FAZ 5'te yalnızca mimari temel hazırlanacak.
+Sipariş business logic'i FAZ 9'a bırakılacak.

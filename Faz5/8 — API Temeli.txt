@@ -1,0 +1,8 @@
+FastAPI'nin temel API yapısı:
+    /api/v1/
+altında hazırlanacak.
+İlk aşamada yalnızca altyapı endpoint'leri olacak.
+
+Örneğin:
+    GET /health
+Business endpoint'leri daha sonra gelecek.

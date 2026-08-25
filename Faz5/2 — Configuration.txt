@@ -1,0 +1,15 @@
+Amaç
+    Environment bağımlı ayarları koddan ayırmak.
+
+Örneğin:
+    DATABASE_URL
+    REDIS_URL
+    SECRET_KEY
+    ENVIRONMENT
+    DEBUG
+gibi değerler doğrudan Python dosyalarına yazılmayacak.
+    .env
+    ↓
+    Configuration
+    ↓
+    FastAPI / Database / Redis
