@@ -1,3 +1,4 @@
+import asyncio
 from logging.config import fileConfig
 
 from alembic import context
@@ -7,6 +8,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from app.core.config import get_settings
 from app.db.base import Base
+from app.models import Table
 
 
 config = context.config
@@ -19,10 +21,19 @@ target_metadata = Base.metadata
 
 settings = get_settings()
 
+config.set_main_option(
+    "sqlalchemy.url",
+    settings.database_url,
+)
+
 
 def run_migrations_offline() -> None:
+    """Run migrations in offline mode."""
+
+    url = config.get_main_option("sqlalchemy.url")
+
     context.configure(
-        url=settings.database_url,
+        url=url,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={
@@ -35,10 +46,11 @@ def run_migrations_offline() -> None:
 
 
 def do_run_migrations(connection: Connection) -> None:
+    """Run migrations using an existing database connection."""
+
     context.configure(
         connection=connection,
         target_metadata=target_metadata,
-        compare_type=True,
     )
 
     with context.begin_transaction():
@@ -46,11 +58,12 @@ def do_run_migrations(connection: Connection) -> None:
 
 
 async def run_async_migrations() -> None:
+    """Run migrations using an asynchronous engine."""
+
     connectable = async_engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
-        url=settings.database_url,
     )
 
     async with connectable.connect() as connection:
@@ -60,7 +73,7 @@ async def run_async_migrations() -> None:
 
 
 def run_migrations_online() -> None:
-    import asyncio
+    """Run migrations in online mode."""
 
     asyncio.run(run_async_migrations())
 
