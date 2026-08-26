@@ -23,25 +23,41 @@ from app.services import (
 async def get_category_service(
     session: AsyncSession = Depends(get_db_session),
 ) -> AsyncGenerator[CategoryService, None]:
-    yield CategoryService(session)
+    repository = CategoryRepository(session)
+
+    yield CategoryService(
+        repository=repository,
+    )
 
 
 async def get_product_service(
     session: AsyncSession = Depends(get_db_session),
 ) -> AsyncGenerator[ProductService, None]:
-    yield ProductService(session)
+    repository = ProductRepository(session)
+
+    yield ProductService(
+        repository=repository,
+    )
 
 
 async def get_table_service(
     session: AsyncSession = Depends(get_db_session),
 ) -> AsyncGenerator[TableService, None]:
-    yield TableService(session)
+    repository = TableRepository(session)
+
+    yield TableService(
+        repository=repository,
+    )
 
 
 async def get_cart_service(
     session: AsyncSession = Depends(get_db_session),
 ) -> AsyncGenerator[CartService, None]:
-    yield CartService(session)
+    repository = CartRepository(session)
+
+    yield CartService(
+        repository=repository,
+    )
 
 
 async def get_order_service(

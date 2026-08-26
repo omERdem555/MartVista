@@ -33,8 +33,10 @@ from app.services import (
 
 from app.repositories import (
     CartRepository,
+    CategoryRepository,
     OrderRepository,
     ProductRepository,
+    TableRepository,
 )
 
 def create_test_session_factory() -> tuple:
@@ -65,7 +67,9 @@ async def test_category_service_get_by_id() -> None:
             session.add(category)
             await session.flush()
 
-            service = CategoryService(session)
+            service = CategoryService(
+                CategoryRepository(session),
+            )
 
             loaded_category = await service.get_by_id(
                 category.id,
@@ -83,7 +87,9 @@ async def test_category_service_get_by_id_not_found() -> None:
 
     try:
         async with session_factory() as session:
-            service = CategoryService(session)
+            service = CategoryService(
+                CategoryRepository(session),
+            )
 
             try:
                 await service.get_by_id(uuid4())
@@ -138,7 +144,9 @@ async def test_product_service_list_active_by_category() -> None:
 
             await session.flush()
 
-            service = ProductService(session)
+            service = ProductService(
+                ProductRepository(session),
+            )
 
             products = await service.list_active_by_category(
                 category.id,
@@ -178,7 +186,9 @@ async def test_table_service_list_active() -> None:
 
             await session.flush()
 
-            service = TableService(session)
+            service = TableService(
+                TableRepository(session),
+            )
 
             tables = await service.list_active()
 
@@ -214,7 +224,9 @@ async def test_cart_service_get_active_by_table() -> None:
             session.add(cart)
             await session.flush()
 
-            service = CartService(session)
+            service = CartService(
+                CartRepository(session),
+            )
 
             loaded_cart = await service.get_active_by_table(
                 table.id,
@@ -234,7 +246,9 @@ async def test_cart_service_get_active_by_table_not_found() -> None:
 
     try:
         async with session_factory() as session:
-            service = CartService(session)
+            service = CartService(
+                CartRepository(session),
+            )
 
             loaded_cart = await service.get_active_by_table(
                 uuid4(),
