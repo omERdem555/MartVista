@@ -1,5 +1,6 @@
 from uuid import UUID
 
+from app.core.exceptions import AppException
 from app.models import Cart, Order, OrderItem
 from app.models.enums import (
     CartStatus,
@@ -32,13 +33,13 @@ class OrderService:
         cart = await self.cart_repository.get_by_id(cart_id)
 
         if cart is None:
-            raise ValueError("Cart not found.")
+            raise AppException("Cart not found.")
 
         if cart.status != CartStatus.ACTIVE:
-            raise ValueError("Cart is not active.")
+            raise AppException("Cart is not active.")
 
         if not cart.items:
-            raise ValueError("Cart is empty.")
+            raise AppException("Cart is empty.")
 
         order = Order(
             table_id=cart.table_id,
@@ -54,12 +55,12 @@ class OrderService:
             )
 
             if product is None:
-                raise ValueError(
+                raise AppException(
                     f"Product not found: {cart_item.product_id}",
                 )
 
             if not product.is_active:
-                raise ValueError(
+                raise AppException(
                     f"Product is inactive: {product.id}",
                 )
 

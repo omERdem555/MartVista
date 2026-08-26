@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.core.config import get_settings
+from app.core.exceptions import AppException
 from app.models import (
     Cart,
     CartItem,
@@ -387,7 +388,7 @@ async def test_order_service_rejects_empty_cart() -> None:
                 order_repository=OrderRepository(session),
             )
 
-            with pytest.raises(ValueError, match="Cart is empty."):
+            with pytest.raises(AppException, match="Cart is empty."):
                 await service.create_order_from_cart(
                     cart.id,
                 )
@@ -425,7 +426,7 @@ async def test_order_service_rejects_submitted_cart() -> None:
             )
 
             with pytest.raises(
-                ValueError,
+                AppException,
                 match="Cart is not active.",
             ):
                 await service.create_order_from_cart(
@@ -499,7 +500,7 @@ async def test_order_service_rejects_inactive_product() -> None:
             )
 
             with pytest.raises(
-                ValueError,
+                AppException,
                 match="Product is inactive",
             ):
                 await service.create_order_from_cart(

@@ -22,16 +22,8 @@ async def create_order_from_cart(
     cart_id: UUID,
     service: OrderService = Depends(get_order_service),
 ) -> OrderResponse:
-    try:
-        order = await service.create_order_from_cart(
-            cart_id,
-        )
-    except ValueError as exc:
-        from fastapi import HTTPException
-
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
-        )
+    order = await service.create_order_from_cart(
+        cart_id,
+    )
 
     return OrderResponse.model_validate(order)
