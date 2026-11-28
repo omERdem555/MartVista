@@ -1,9 +1,9 @@
 from decimal import Decimal
-from typing import TYPE_CHECKING, Optional
+from typing import Optional
 from uuid import UUID
 
 from sqlalchemy import Boolean, ForeignKey, Numeric, String, Text
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym
 
 from app.models.base import (
     Base,
@@ -12,49 +12,51 @@ from app.models.base import (
     UUIDPrimaryKeyMixin,
 )
 
-if TYPE_CHECKING:
-    from app.models.category import Category
-    from app.models.preparation_station import PreparationStation
-
-
 class Product(
     UUIDPrimaryKeyMixin,
     TimestampMixin,
     SoftDeleteMixin,
     Base,
 ):
-    __tablename__ = "products"
+    __tablename__ = "urunler"
 
-    category_id: Mapped[UUID] = mapped_column(
-        ForeignKey("categories.id"),
+    kategori_id: Mapped[UUID] = mapped_column(
+        ForeignKey("kategoriler.id"),
         nullable=False,
     )
 
-    preparation_station_id: Mapped[UUID] = mapped_column(
-        ForeignKey("preparation_stations.id"),
+    hazirlama_istasyonu_id: Mapped[UUID] = mapped_column(
+        ForeignKey("hazirlama_istasyonlari.id"),
         nullable=False,
     )
 
-    name: Mapped[str] = mapped_column(
+    ad: Mapped[str] = mapped_column(
         String(150),
         nullable=False,
     )
 
-    description: Mapped[Optional[str]] = mapped_column(
+    aciklama: Mapped[Optional[str]] = mapped_column(
         Text,
         nullable=True,
     )
 
-    price: Mapped[Decimal] = mapped_column(
+    fiyat: Mapped[Decimal] = mapped_column(
         Numeric(10, 2),
         nullable=False,
     )
 
-    is_active: Mapped[bool] = mapped_column(
+    aktif_mi: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
         server_default="true",
     )
+
+    category_id = synonym("kategori_id")
+    preparation_station_id = synonym("hazirlama_istasyonu_id")
+    name = synonym("ad")
+    description = synonym("aciklama")
+    price = synonym("fiyat")
+    is_active = synonym("aktif_mi")
 
     category: Mapped["Category"] = relationship(
         "Category",

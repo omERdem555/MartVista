@@ -1,14 +1,12 @@
-from uuid import UUID
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Product
+from app.models import Table
 from app.repositories.base import BaseRepository
 
 
-class ProductRepository(BaseRepository[Product]):
-    """Repository for Product entities."""
+class TableRepository(BaseRepository[Table]):
+    """Repository for Table entities."""
 
     def __init__(
         self,
@@ -16,18 +14,14 @@ class ProductRepository(BaseRepository[Product]):
     ) -> None:
         super().__init__(
             session=session,
-            model=Product,
+            model=Table,
         )
 
-    async def list_active_by_category(
-        self,
-        category_id: UUID,
-    ) -> list[Product]:
+    async def list_active(self) -> list[Table]:
         result = await self.session.execute(
-            select(Product)
+            select(Table)
             .where(
-                Product.category_id == category_id,
-                Product.is_active.is_(True),
+                Table.aktif_mi.is_(True),
             )
         )
 

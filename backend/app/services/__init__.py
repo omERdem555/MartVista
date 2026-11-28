@@ -1,8 +1,8 @@
-from app.services.cart import CartService
-from app.services.category import CategoryService
-from app.services.order import OrderService
-from app.services.product import ProductService
-from app.services.table import TableService
+from app.services.sepet import CartService
+from app.services.kategori import CategoryService
+from app.services.siparis import OrderService
+from app.services.urun import ProductService
+from app.services.masa import TableService
 
 
 __all__ = [

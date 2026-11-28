@@ -31,10 +31,10 @@ class CategoryService:
 
     async def create(
         self,
-        name: str,
+        ad: str,
     ) -> Category:
         category = Category(
-            name=name,
+            ad=ad,
         )
 
         return await self.repository.add(category)

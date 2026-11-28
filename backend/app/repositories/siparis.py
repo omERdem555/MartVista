@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models import Order
+from app.models import MasaOturumu, Order
 from app.repositories.base import BaseRepository
 
 
@@ -29,7 +29,7 @@ class OrderRepository(BaseRepository[Order]):
         result = await self.session.execute(
             select(Order)
             .options(
-                selectinload(Order.items),
+                selectinload(Order.kalemler),
             )
             .where(
                 Order.id == order_id,
@@ -44,11 +44,15 @@ class OrderRepository(BaseRepository[Order]):
     ) -> list[Order]:
         result = await self.session.execute(
             select(Order)
+            .join(
+                MasaOturumu,
+                MasaOturumu.id == Order.masa_oturum_id,
+            )
             .options(
-                selectinload(Order.items),
+                selectinload(Order.kalemler),
             )
             .where(
-                Order.table_id == table_id,
+                MasaOturumu.masa_id == table_id,
             )
         )
 

@@ -6,8 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models import Cart
-from app.models.enums import CartStatus
+from app.models import Cart, MasaOturumu, MusteriOturumu
+from app.models.enumlar import CartStatus
 from app.repositories.base import BaseRepository
 
 
@@ -29,12 +29,20 @@ class CartRepository(BaseRepository[Cart]):
     ) -> Optional[Cart]:
         result = await self.session.execute(
             select(Cart)
+            .join(
+                MusteriOturumu,
+                MusteriOturumu.id == Cart.musteri_oturum_id,
+            )
+            .join(
+                MasaOturumu,
+                MasaOturumu.id == MusteriOturumu.masa_oturum_id,
+            )
             .options(
-                selectinload(Cart.items),
+                selectinload(Cart.kalemler),
             )
             .where(
-                Cart.table_id == table_id,
-                Cart.status == CartStatus.ACTIVE,
+                MasaOturumu.masa_id == table_id,
+                Cart.durum == CartStatus.AKTIF,
             )
         )
 

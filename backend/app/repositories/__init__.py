@@ -1,9 +1,9 @@
 from app.repositories.base import BaseRepository
-from app.repositories.cart import CartRepository
-from app.repositories.category import CategoryRepository
-from app.repositories.order import OrderRepository
-from app.repositories.product import ProductRepository
-from app.repositories.table import TableRepository
+from app.repositories.sepet import CartRepository
+from app.repositories.kategori import CategoryRepository
+from app.repositories.siparis import OrderRepository
+from app.repositories.urun import ProductRepository
+from app.repositories.masa import TableRepository
 
 
 __all__ = [

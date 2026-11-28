@@ -13,7 +13,7 @@ from app.models import (
     Product,
     Table,
 )
-from app.models.enums import (
+from app.models.enumlar import (
     CartStatus,
     OrderItemStatus,
     OrderSource,

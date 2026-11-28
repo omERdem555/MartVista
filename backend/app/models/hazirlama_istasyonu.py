@@ -1,7 +1,5 @@
-from typing import TYPE_CHECKING
-
 from sqlalchemy import Boolean, String
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym
 
 from app.models.base import (
     Base,
@@ -10,31 +8,36 @@ from app.models.base import (
     UUIDPrimaryKeyMixin,
 )
 
-if TYPE_CHECKING:
-    from app.models.product import Product
-
-
-class Category(
+class PreparationStation(
     UUIDPrimaryKeyMixin,
     TimestampMixin,
     SoftDeleteMixin,
     Base,
 ):
-    __tablename__ = "categories"
+    __tablename__ = "hazirlama_istasyonlari"
 
-    name: Mapped[str] = mapped_column(
+    kod: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        unique=True,
+    )
+
+    ad: Mapped[str] = mapped_column(
         String(100),
         nullable=False,
     )
 
-    is_active: Mapped[bool] = mapped_column(
+    aktif_mi: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
         server_default="true",
     )
 
+    name = synonym("ad")
+    is_active = synonym("aktif_mi")
+
     products: Mapped[list["Product"]] = relationship(
         "Product",
-        back_populates="category",
+        back_populates="preparation_station",
         lazy="selectin",
     )

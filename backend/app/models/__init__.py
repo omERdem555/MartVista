@@ -1,21 +1,32 @@
 from app.models.base import Base
-from app.models.cart import Cart, CartItem
-from app.models.category import Category
-from app.models.enums import (
+from app.models.sepet import Cart, CartItem
+Sepet = Cart
+SepetKalemi = CartItem
+from app.models.kategori import Category
+from app.models.enumlar import (
     CartStatus,
     OrderItemStatus,
     OrderSource,
     OrderStatus,
+    SepetDurumu,
+    SiparisDurumu,
+    SiparisKalemDurumu,
+    SiparisKaynağı,
 )
 from app.models.mixins import (
     SoftDeleteMixin,
     TimestampMixin,
     UUIDPrimaryKeyMixin,
 )
-from app.models.order import Order, OrderItem
-from app.models.preparation_station import PreparationStation
-from app.models.product import Product
-from app.models.table import Table
+from app.models.siparis import Order, OrderItem, Siparis, SiparisKalemi
+from app.models.hazirlama_istasyonu import PreparationStation
+from app.models.urun import Product
+from app.models.masa import Masa
+Table = Masa
+from app.models.masa_oturumu import MasaOturumu
+TableSession = MasaOturumu
+from app.models.musteri_oturumu import MusteriOturumu
+CustomerSession = MusteriOturumu
 
 
 __all__ = [
@@ -24,6 +35,12 @@ __all__ = [
     "TimestampMixin",
     "SoftDeleteMixin",
     "Table",
+    "Masa",
+    "MasaOturumu",
+    "TableSession",
+    "MusteriOturumu",
+    "Sepet",
+    "SepetKalemi",
     "Category",
     "Product",
     "PreparationStation",
@@ -31,8 +48,14 @@ __all__ = [
     "CartItem",
     "Order",
     "OrderItem",
+    "Siparis",
+    "SiparisKalemi",
     "CartStatus",
     "OrderSource",
     "OrderStatus",
     "OrderItemStatus",
+    "SepetDurumu",
+    "SiparisDurumu",
+    "SiparisKalemDurumu",
+    "SiparisKaynağı",
 ]

@@ -1,4 +1,4 @@
-from app.schemas.order import OrderResponse
+from app.schemas.siparis import OrderResponse
 
 
 __all__ = [
