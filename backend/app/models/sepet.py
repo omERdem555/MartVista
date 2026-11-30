@@ -39,7 +39,6 @@ class Sepet(
 
     musteri_oturumu: Mapped["MusteriOturumu"] = relationship(
         "MusteriOturumu",
-        cascade="all, delete-orphan",
         lazy="selectin",
     )
 
@@ -90,10 +89,10 @@ class SepetKalemi(
 
     def __init__(
         self,
-        cart_id: UUID | None = None,
-        product_id: UUID | None = None,
-        quantity: int | None = None,
-        customer_note: str | None = None,
+        cart_id: Optional[UUID] = None,
+        product_id: Optional[UUID] = None,
+        quantity: Optional[int] = None,
+        customer_note: Optional[str] = None,
         **kwargs,
     ) -> None:
         if cart_id is not None:
@@ -111,7 +110,7 @@ class SepetKalemi(
     quantity = synonym("adet")
     customer_note = synonym("musteri_notu")
 
-    def __init__(self, table_id: UUID | None = None, status=None, **kwargs) -> None:
+    def __init__(self, table_id: Optional[UUID] = None, status=None, **kwargs) -> None:
         super().__init__(**kwargs)
         if status is not None:
             if hasattr(status, "value"):

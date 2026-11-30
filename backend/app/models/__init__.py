@@ -11,7 +11,7 @@ from app.models.enumlar import (
     SepetDurumu,
     SiparisDurumu,
     SiparisKalemDurumu,
-    SiparisKaynağı,
+    SiparisKaynagi,
 )
 from app.models.mixins import (
     SoftDeleteMixin,
@@ -57,5 +57,5 @@ __all__ = [
     "SepetDurumu",
     "SiparisDurumu",
     "SiparisKalemDurumu",
-    "SiparisKaynağı",
+    "SiparisKaynagi",
 ]

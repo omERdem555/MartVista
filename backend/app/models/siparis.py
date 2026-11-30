@@ -13,7 +13,7 @@ from app.models.base import (
 from app.models.enumlar import (
     SiparisDurumu,
     SiparisKalemDurumu,
-    SiparisKaynaği,
+    SiparisKaynagi,
 )
 
 if TYPE_CHECKING:
@@ -33,7 +33,7 @@ class Siparis(
         nullable=False,
     )
 
-    kaynak: Mapped[SiparisKaynaği] = mapped_column(
+    kaynak: Mapped[SiparisKaynagi] = mapped_column(
         String(20),
         nullable=False,
     )
@@ -58,7 +58,7 @@ class Siparis(
 
     def __init__(
         self,
-        table_id: UUID | None = None,
+        table_id: Optional[UUID] = None,
         source=None,
         status=None,
         **kwargs,
@@ -150,14 +150,14 @@ class SiparisKalemi(
 
     def __init__(
         self,
-        order_id: UUID | None = None,
-        product_id: UUID | None = None,
-        product_name: str | None = None,
+        order_id: Optional[UUID] = None,
+        product_id: Optional[UUID] = None,
+        product_name: Optional[str] = None,
         unit_price=None,
-        quantity: int | None = None,
-        customer_note: str | None = None,
+        quantity: Optional[int] = None,
+        customer_note: Optional[str] = None,
         status=None,
-        preparation_station_id: UUID | None = None,
+        preparation_station_id: Optional[UUID] = None,
         **kwargs,
     ) -> None:
         if order_id is not None:

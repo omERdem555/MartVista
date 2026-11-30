@@ -10,7 +10,7 @@ class SepetDurumu(str, Enum):
     ABANDONED = "TERKEDILDI"
 
 
-class SiparisKaynaği(str, Enum):
+class SiparisKaynagi(str, Enum):
     QR = "QR"
     GARSON = "GARSON"
     WAITER = "GARSON"
@@ -41,6 +41,6 @@ class SiparisKalemDurumu(str, Enum):
 
 
 CartStatus = SepetDurumu
-OrderSource = SiparisKaynaği
+OrderSource = SiparisKaynagi
 OrderStatus = SiparisDurumu
 OrderItemStatus = SiparisKalemDurumu
