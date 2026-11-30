@@ -151,7 +151,9 @@ Merkezi backend servisinin temel altyapısı oluşturulacak.
 - Health check
 - Temel test altyapısı
 
-Bu faz sonunda backend, diğer modüllerin üzerine inşa edilebileceği stabil bir temel haline gelecek.
+**Durum: Tamamlandı.** ORM modelleri, Hafta 6 DDL'sindeki 19 tablo ve kolonla eşleştirildi. PostgreSQL üzerinde 30 backend testi geçti; Alembic veritabanı mevcut şemayla eşleştirildi ve yeni migration işlemi gerektirmedi.
+
+Bu temel üzerine sıradaki çalışma Faz 6 olan Authentication ve RBAC'tır.
 
 ---
 
@@ -160,11 +162,11 @@ Bu faz sonunda backend, diğer modüllerin üzerine inşa edilebileceği stabil 
 Personel kullanıcılarının güvenli şekilde sisteme giriş yapması ve yetkilendirilmesi.
 
 Roller:
-- WAITER
+- GARSON
 - BAR
-- KITCHEN
-- CASHIER
-- ADMIN
+- MUTFAK
+- KASA
+- YONETICI
 
 Bu fazda:
 - Login

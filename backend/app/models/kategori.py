@@ -1,5 +1,5 @@
 from sqlalchemy import Boolean, String
-from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import (
     Base,
@@ -7,6 +7,7 @@ from app.models.base import (
     TimestampMixin,
     UUIDPrimaryKeyMixin,
 )
+
 
 class Category(
     UUIDPrimaryKeyMixin,
@@ -26,9 +27,6 @@ class Category(
         nullable=False,
         server_default="true",
     )
-
-    name = synonym("ad")
-    is_active = synonym("aktif_mi")
 
     products: Mapped[list["Product"]] = relationship(
         "Product",

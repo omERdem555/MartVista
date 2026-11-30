@@ -1,5 +1,5 @@
-from sqlalchemy import Boolean, Integer, SmallInteger, String
-from sqlalchemy.orm import Mapped, mapped_column, synonym
+from sqlalchemy import Boolean, CheckConstraint, Integer, SmallInteger, String
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import (
     Base,
@@ -39,8 +39,9 @@ class Masa(
         server_default="true",
     )
 
-    name = synonym("ad")
-    is_active = synonym("aktif_mi")
-
+    __table_args__ = (
+        CheckConstraint("numara > 0"),
+        CheckConstraint("kapasite > 0"),
+    )
 
 Table = Masa

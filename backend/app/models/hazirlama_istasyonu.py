@@ -1,17 +1,16 @@
-from sqlalchemy import Boolean, String
-from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym
+from sqlalchemy import Boolean, CheckConstraint, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import (
     Base,
-    SoftDeleteMixin,
     TimestampMixin,
     UUIDPrimaryKeyMixin,
 )
 
+
 class PreparationStation(
     UUIDPrimaryKeyMixin,
     TimestampMixin,
-    SoftDeleteMixin,
     Base,
 ):
     __tablename__ = "hazirlama_istasyonlari"
@@ -33,8 +32,11 @@ class PreparationStation(
         server_default="true",
     )
 
-    name = synonym("ad")
-    is_active = synonym("aktif_mi")
+    __table_args__ = (
+        CheckConstraint(
+            "kod IN ('DOGRUDAN', 'BAR', 'MUTFAK')",
+        ),
+    )
 
     products: Mapped[list["Product"]] = relationship(
         "Product",

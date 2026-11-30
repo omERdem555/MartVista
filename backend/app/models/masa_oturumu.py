@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -31,8 +31,18 @@ class MasaOturumu(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     __table_args__ = (
         CheckConstraint(
+            "durum IN ('ACIK', 'KAPALI')",
+        ),
+        CheckConstraint(
             "(durum = 'ACIK' AND kapanis_tarihi IS NULL)"
-            " OR (durum = 'KAPALI' AND kapanis_tarihi IS NOT NULL)",
-            name="ck_masa_oturumu_durum",
+            " OR (durum = 'KAPALI' AND kapanis_tarihi IS NOT NULL)"
+        ),
+        Index("idx_masa_oturumlari_masa", "masa_id"),
+        Index("idx_masa_oturumlari_durum", "durum"),
+        Index(
+            "uq_bir_acik_masa_oturumu",
+            "masa_id",
+            unique=True,
+            postgresql_where=(durum == "ACIK"),
         ),
     )

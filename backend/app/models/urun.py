@@ -2,7 +2,15 @@ from decimal import Decimal
 from typing import Optional
 from uuid import UUID
 
-from sqlalchemy import Boolean, ForeignKey, Numeric, String, Text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Numeric,
+    String,
+    Text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym
 
 from app.models.base import (
@@ -57,6 +65,17 @@ class Product(
     description = synonym("aciklama")
     price = synonym("fiyat")
     is_active = synonym("aktif_mi")
+
+    __table_args__ = (
+        CheckConstraint("fiyat >= 0"),
+        Index("idx_urunler_kategori", "kategori_id"),
+        Index("idx_urunler_istasyon", "hazirlama_istasyonu_id"),
+        Index(
+            "idx_urunler_aktif",
+            "aktif_mi",
+            postgresql_where=(aktif_mi.is_(True)),
+        ),
+    )
 
     category: Mapped["Category"] = relationship(
         "Category",

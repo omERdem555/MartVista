@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, func
+from sqlalchemy import DateTime, func, text
 from sqlalchemy.dialects.postgresql import UUID as PostgreSQLUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -12,6 +12,7 @@ class UUIDPrimaryKeyMixin:
         PostgreSQLUUID(as_uuid=True),
         primary_key=True,
         default=uuid4,
+        server_default=text("gen_random_uuid()"),
     )
 
 
