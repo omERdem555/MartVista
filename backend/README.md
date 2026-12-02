@@ -44,6 +44,23 @@ sunucuda saklanmadığından çıkış belirteci süresi dolana kadar iptal edil
 - `POST /api/kullanicilar`: yönetici yeni kullanıcı ve rol atar; parola en az
   12 karakter olmalıdır.
 - `PUT /api/kullanicilar/{id}/roller`: yönetici kullanıcının rollerini değiştirir.
+- `PATCH /api/yonetim/kullanicilar/{id}/durum`: yönetici hesabı etkinleştirir
+  veya devre dışı bırakır; son etkin yönetici devre dışı bırakılamaz.
+
+### Faz 7 yönetim uç noktaları
+
+`/api/yonetim` altındaki kategori, ürün/fiyat, ürün seçeneği, hazırlama
+istasyonu, masa ve rol uç noktaları `/docs` içinde listelenir. Listeleme
+işlemleri `YONETICI` ve `MUDUR`; kayıt oluşturma, güncelleme ve arşivleme
+işlemleri yalnızca `YONETICI` rolüyle kullanılabilir. Liste uç noktaları varsayılan
+olarak etkin kayıtları döndürür; `pasifleri_goster=true` ile devre dışı
+kayıtlar da görüntülenebilir. Silme uçları veriyi fiziksel olarak silmez,
+arşivler.
+
+Roller veritabanındaki sabit rol kodlarıyla sınırlıdır; yeni rol veya dinamik
+izin tanımı oluşturulamaz. `YONETICI` rolü devre dışı bırakılamaz. Ürün görseli
+yönetimi bu aşamada ertelenmiştir; mevcut veritabanı şemasına görsel alanı
+eklenmemiştir.
 
 `YONETICI` sistem yöneticisidir; `MUDUR` operasyon yöneticisidir. MUDUR çalışan
 listesini görebilir ancak kullanıcı oluşturamaz veya rol atayamaz. İlk yönetici

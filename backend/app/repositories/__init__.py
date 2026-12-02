@@ -5,6 +5,7 @@ from app.repositories.siparis import OrderRepository
 from app.repositories.urun import ProductRepository
 from app.repositories.masa import TableRepository
 from app.repositories.kullanici import KullaniciRepository
+from app.repositories.yonetim import YonetimRepository
 
 
 __all__ = [
@@ -15,4 +16,5 @@ __all__ = [
     "CartRepository",
     "OrderRepository",
     "KullaniciRepository",
+    "YonetimRepository",
 ]

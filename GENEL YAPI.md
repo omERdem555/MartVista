@@ -198,18 +198,23 @@ CUSTOMER tarafında personel authentication modeli kullanılmayacak; QR müşter
 
 # FAZ 7 — ADMIN VE MASTER DATA YÖNETİMİ
 
-Sistemin işletme tarafından yapılandırılabilmesi sağlanacak.
+Sistemin işletme tarafından yapılandırılabilmesi sağlanacak. Backend'de
+`/api/yonetim` altında aşağıdaki yönetim işlemleri uygulanmıştır:
 
-- Kategori yönetimi
-- Ürün yönetimi
-- Fiyat yönetimi
-- Ürün görselleri
-- Ürün açıklamaları
-- Modifier/option yönetimi
-- Preparation Station yönetimi
-- Masa yönetimi
-- Kullanıcı yönetimi
-- Rol/yetki yönetimi
+- Kategori, ürün, fiyat ve ürün açıklaması yönetimi
+- Ürün seçenekleri, hazırlama istasyonları ve masa yönetimi
+- Sabit rol listesini görüntüleme ve etkinlik durumunu yönetme
+- Kullanıcı etkinlik durumu yönetimi; kullanıcı oluşturma ve rol atama Faz 6
+  uç noktaları üzerinden devam eder
+- Değişiklik uçları yalnızca `YONETICI` rolüne, listeleme uçları `YONETICI`
+  ve `MUDUR` rollerine açıktır
+- Kategori, ürün, seçenek ve masa silme işlemleri fiziksel silme yerine
+  arşivleme yapar; etkin ürünü olan kategori, etkin ürün kullanan istasyon ve
+  açık oturumu olan masa devre dışı bırakılamaz
+
+Ürün görselleri kullanıcı isteğiyle bu aşamada ertelenmiştir; mevcut veritabanı
+şemasına görsel alanı eklenmemiştir. Sabit rol kısıtı nedeniyle yeni rol veya
+dinamik izin tanımı da eklenemez.
 
 Bu faz operasyon sisteminin kullanacağı temel verileri oluşturacak.
 ---

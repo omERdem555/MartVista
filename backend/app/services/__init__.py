@@ -4,6 +4,7 @@ from app.services.siparis import OrderService
 from app.services.urun import ProductService
 from app.services.masa import TableService
 from app.services.kimlik import KimlikService
+from app.services.yonetim import YonetimService
 
 
 __all__ = [
@@ -13,4 +14,5 @@ __all__ = [
     "CartService",
     "OrderService",
     "KimlikService",
+    "YonetimService",
 ]

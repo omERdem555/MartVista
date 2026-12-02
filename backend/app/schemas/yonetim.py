@@ -1,0 +1,197 @@
+from decimal import Decimal
+from typing import Optional
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class KategoriGirdisi(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    ad: str
+    aktif_mi: bool
+
+
+class KategoriOlusturIste(BaseModel):
+    ad: str = Field(min_length=1, max_length=100)
+    aktif_mi: bool = True
+
+    @field_validator("ad", mode="before")
+    @classmethod
+    def adi_temizle(cls, deger: object) -> object:
+        return deger.strip() if isinstance(deger, str) else deger
+
+
+class KategoriGuncelleIste(BaseModel):
+    ad: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    aktif_mi: Optional[bool] = None
+
+    @field_validator("ad", mode="before")
+    @classmethod
+    def adi_temizle(cls, deger: object) -> object:
+        return deger.strip() if isinstance(deger, str) else deger
+
+
+class UrunGirdisi(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    kategori_id: UUID
+    hazirlama_istasyonu_id: UUID
+    ad: str
+    aciklama: Optional[str]
+    fiyat: Decimal
+    aktif_mi: bool
+
+
+class UrunOlusturIste(BaseModel):
+    kategori_id: UUID
+    hazirlama_istasyonu_id: UUID
+    ad: str = Field(min_length=1, max_length=150)
+    aciklama: Optional[str] = None
+    fiyat: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
+    aktif_mi: bool = True
+
+    @field_validator("ad", mode="before")
+    @classmethod
+    def adi_temizle(cls, deger: object) -> object:
+        return deger.strip() if isinstance(deger, str) else deger
+
+
+class UrunGuncelleIste(BaseModel):
+    kategori_id: Optional[UUID] = None
+    hazirlama_istasyonu_id: Optional[UUID] = None
+    ad: Optional[str] = Field(default=None, min_length=1, max_length=150)
+    aciklama: Optional[str] = None
+    fiyat: Optional[Decimal] = Field(
+        default=None,
+        ge=0,
+        max_digits=10,
+        decimal_places=2,
+    )
+    aktif_mi: Optional[bool] = None
+
+    @field_validator("ad", mode="before")
+    @classmethod
+    def adi_temizle(cls, deger: object) -> object:
+        return deger.strip() if isinstance(deger, str) else deger
+
+
+class UrunSecenegiGirdisi(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    urun_id: UUID
+    ad: str
+    ek_fiyat: Decimal
+    aktif_mi: bool
+
+
+class UrunSecenegiOlusturIste(BaseModel):
+    urun_id: UUID
+    ad: str = Field(min_length=1, max_length=150)
+    ek_fiyat: Decimal = Field(default=Decimal("0"), ge=0, max_digits=10, decimal_places=2)
+    aktif_mi: bool = True
+
+    @field_validator("ad", mode="before")
+    @classmethod
+    def adi_temizle(cls, deger: object) -> object:
+        return deger.strip() if isinstance(deger, str) else deger
+
+
+class UrunSecenegiGuncelleIste(BaseModel):
+    ad: Optional[str] = Field(default=None, min_length=1, max_length=150)
+    ek_fiyat: Optional[Decimal] = Field(
+        default=None,
+        ge=0,
+        max_digits=10,
+        decimal_places=2,
+    )
+    aktif_mi: Optional[bool] = None
+
+    @field_validator("ad", mode="before")
+    @classmethod
+    def adi_temizle(cls, deger: object) -> object:
+        return deger.strip() if isinstance(deger, str) else deger
+
+
+class HazirlamaIstasyonuGirdisi(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    kod: str
+    ad: str
+    aktif_mi: bool
+
+
+class HazirlamaIstasyonuOlusturIste(BaseModel):
+    kod: str
+    ad: str = Field(min_length=1, max_length=100)
+    aktif_mi: bool = True
+
+    @field_validator("kod", mode="before")
+    @classmethod
+    def kodu_buyut(cls, deger: object) -> object:
+        return deger.strip().upper() if isinstance(deger, str) else deger
+
+    @field_validator("ad", mode="before")
+    @classmethod
+    def adi_temizle(cls, deger: object) -> object:
+        return deger.strip() if isinstance(deger, str) else deger
+
+
+class HazirlamaIstasyonuGuncelleIste(BaseModel):
+    ad: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    aktif_mi: Optional[bool] = None
+
+    @field_validator("ad", mode="before")
+    @classmethod
+    def adi_temizle(cls, deger: object) -> object:
+        return deger.strip() if isinstance(deger, str) else deger
+
+
+class MasaGirdisi(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    numara: int
+    ad: str
+    kapasite: int
+    aktif_mi: bool
+
+
+class MasaOlusturIste(BaseModel):
+    numara: int = Field(gt=0)
+    ad: str = Field(min_length=1, max_length=50)
+    kapasite: int = Field(gt=0, le=32767)
+    aktif_mi: bool = True
+
+    @field_validator("ad", mode="before")
+    @classmethod
+    def adi_temizle(cls, deger: object) -> object:
+        return deger.strip() if isinstance(deger, str) else deger
+
+
+class MasaGuncelleIste(BaseModel):
+    numara: Optional[int] = Field(default=None, gt=0)
+    ad: Optional[str] = Field(default=None, min_length=1, max_length=50)
+    kapasite: Optional[int] = Field(default=None, gt=0, le=32767)
+    aktif_mi: Optional[bool] = None
+
+    @field_validator("ad", mode="before")
+    @classmethod
+    def adi_temizle(cls, deger: object) -> object:
+        return deger.strip() if isinstance(deger, str) else deger
+
+
+class RolYonetimGirdisi(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    kod: str
+    ad: str
+    aktif_mi: bool
+
+
+class VarlikDurumuGuncelleIste(BaseModel):
+    aktif_mi: bool

@@ -22,6 +22,7 @@ from app.repositories import (
     TableRepository,
 )
 from app.repositories.kullanici import KullaniciRepository
+from app.repositories.yonetim import YonetimRepository
 from app.services import (
     CartService,
     CategoryService,
@@ -30,6 +31,7 @@ from app.services import (
     TableService,
 )
 from app.services.kimlik import KimlikService
+from app.services.yonetim import YonetimService
 
 
 _bearer_bilgisi = HTTPBearer(auto_error=False)
@@ -183,3 +185,9 @@ async def get_order_service(
         product_repository=product_repository,
         order_repository=order_repository,
     )
+
+
+async def get_yonetim_service(
+    session: AsyncSession = Depends(get_db_session),
+) -> AsyncGenerator[YonetimService, None]:
+    yield YonetimService(YonetimRepository(session))
