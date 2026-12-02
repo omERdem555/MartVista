@@ -106,7 +106,7 @@ CREATE TABLE sepet_kalemleri (
 CREATE TABLE roller (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     kod VARCHAR(20) NOT NULL UNIQUE
-        CHECK (kod IN ('GARSON', 'BAR', 'MUTFAK', 'KASA', 'YONETICI')),
+        CHECK (kod IN ('GARSON', 'BAR', 'MUTFAK', 'KASA', 'YONETICI', 'MUDUR')),
     ad VARCHAR(100) NOT NULL,
     aktif_mi BOOLEAN NOT NULL DEFAULT TRUE,
     olusturma_tarihi TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -258,7 +258,8 @@ INSERT INTO roller (kod, ad) VALUES
     ('BAR', 'Bar'),
     ('MUTFAK', 'Mutfak'),
     ('KASA', 'Kasa'),
-    ('YONETICI', 'Yönetici');
+    ('YONETICI', 'Yönetici'),
+    ('MUDUR', 'Operasyon Müdürü');
 
 INSERT INTO urunler (kategori_id, hazirlama_istasyonu_id, ad, fiyat)
 SELECT k.id, hi.id, 'Türk Kahvesi', 120.00

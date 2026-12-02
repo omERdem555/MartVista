@@ -1,9 +1,19 @@
 from collections.abc import AsyncGenerator
 
-from fastapi import Depends
+import json
+from json import JSONDecodeError
+from typing import Optional
+
+import jwt
+from fastapi import Depends, HTTPException, WebSocket, WebSocketException, status
+from starlette.websockets import WebSocketDisconnect
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import AppException
+from app.core.guvenlik import erisim_tokenini_coz
 from app.db.session import get_db_session
+from app.models import Kullanici
 from app.repositories import (
     CartRepository,
     CategoryRepository,
@@ -11,6 +21,7 @@ from app.repositories import (
     ProductRepository,
     TableRepository,
 )
+from app.repositories.kullanici import KullaniciRepository
 from app.services import (
     CartService,
     CategoryService,
@@ -18,6 +29,106 @@ from app.services import (
     ProductService,
     TableService,
 )
+from app.services.kimlik import KimlikService
+
+
+_bearer_bilgisi = HTTPBearer(auto_error=False)
+
+
+async def mevcut_kullaniciyi_getir(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(
+        _bearer_bilgisi,
+    ),
+    session: AsyncSession = Depends(get_db_session),
+) -> Kullanici:
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Kimlik doğrulaması gerekli.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    try:
+        kullanici_id = erisim_tokenini_coz(credentials.credentials)
+    except (jwt.InvalidTokenError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Erişim belirteci geçersiz veya süresi dolmuş.",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from None
+
+    try:
+        return await KimlikService(
+            KullaniciRepository(session),
+        ).etkin_kullaniciyi_getir(kullanici_id)
+    except AppException as error:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=error.message,
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from error
+
+
+def gerektir_roller(*izinli_roller: str):
+    async def rol_kontrolu(
+        kullanici: Kullanici = Depends(mevcut_kullaniciyi_getir),
+    ) -> Kullanici:
+        kullanici_rolleri = {
+            rol.kod for rol in kullanici.roller if rol.aktif_mi
+        }
+        if not kullanici_rolleri.intersection(izinli_roller):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Bu işlem için yetkiniz yok.",
+            )
+        return kullanici
+
+    return rol_kontrolu
+
+
+async def websocket_kullanicisini_dogrula(
+    websocket: WebSocket,
+    session: AsyncSession,
+) -> Kullanici:
+    await websocket.accept()
+    try:
+        ilk_mesaj = await websocket.receive_text()
+        kimlik_bilgisi = json.loads(ilk_mesaj)
+    except (JSONDecodeError, WebSocketDisconnect):
+        await websocket.close(code=4401)
+        raise WebSocketException(code=4401) from None
+
+    if (
+        not isinstance(kimlik_bilgisi, dict)
+        or not isinstance(kimlik_bilgisi.get("erisim_tokeni"), str)
+    ):
+        await websocket.close(code=4401)
+        raise WebSocketException(code=4401)
+
+    try:
+        kullanici_id = erisim_tokenini_coz(kimlik_bilgisi["erisim_tokeni"])
+    except (jwt.InvalidTokenError, ValueError):
+        await websocket.close(code=4401)
+        raise WebSocketException(code=4401) from None
+
+    kullanici = await KullaniciRepository(session).kimlikle_getir(kullanici_id)
+    if kullanici is None:
+        await websocket.close(code=4401)
+        raise WebSocketException(code=4401)
+    return kullanici
+
+
+async def websocket_rollerini_gerektir(
+    websocket: WebSocket,
+    kullanici: Kullanici,
+    *izinli_roller: str,
+) -> None:
+    kullanici_rolleri = {
+        rol.kod for rol in kullanici.roller if rol.aktif_mi
+    }
+    if not kullanici_rolleri.intersection(izinli_roller):
+        await websocket.close(code=4403)
+        raise WebSocketException(code=4403)
 
 
 async def get_category_service(

@@ -159,6 +159,8 @@ Bu temel üzerine sıradaki çalışma Faz 6 olan Authentication ve RBAC'tır.
 
 # FAZ 6 — AUTHENTICATION VE RBAC
 
+**Durum: Tamamlandı.**
+
 Personel kullanıcılarının güvenli şekilde sisteme giriş yapması ve yetkilendirilmesi.
 
 Roller:
@@ -166,7 +168,8 @@ Roller:
 - BAR
 - MUTFAK
 - KASA
-- YONETICI
+- YONETICI (sistem yöneticisi)
+- MUDUR (operasyon müdürü)
 
 Bu fazda:
 - Login
@@ -177,7 +180,17 @@ Bu fazda:
 - Endpoint yetkilendirmesi
 - WebSocket authentication altyapısı
 - Kullanıcı yönetiminin temeli
-uygulanacak.
+uygulandı.
+
+Uygulama notları:
+- Parolalar Argon2id ile saklanır; kısa ömürlü JWT erişim belirteçleri kullanılır.
+- Kullanıcı ve roller her istekte veritabanından yeniden doğrulanır.
+- YONETICI kullanıcı oluşturabilir ve rol atayabilir; MUDUR personel listesini
+  görüntüleyebilir.
+- İlk yönetici `python -m app.kimlik.ilk_yonetici` komutuyla oluşturulur.
+- WebSocket bağlantıları için belirteç ilk JSON mesajında doğrulanır.
+- JWT sunucu tarafında saklanmadığından çıkış anında iptal yoktur; belirteç en
+  geç 30 dakika içinde sona erer.
 
 CUSTOMER tarafında personel authentication modeli kullanılmayacak; QR müşteri akışı ayrı değerlendirilecek.
 

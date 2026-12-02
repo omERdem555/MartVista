@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.api.kimlik import kullanicilar_router, router as kimlik_router
 from app.api.siparisler import old_router, router as order_router
 
 
@@ -8,3 +9,5 @@ api_router = APIRouter(prefix="/api")
 
 api_router.include_router(order_router)
 api_router.include_router(old_router)
+api_router.include_router(kimlik_router)
+api_router.include_router(kullanicilar_router)

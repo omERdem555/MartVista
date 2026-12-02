@@ -1,5 +1,5 @@
 from sqlalchemy import Boolean, CheckConstraint, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
@@ -15,8 +15,15 @@ class Rol(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         server_default="true",
     )
 
+    kullanicilar: Mapped[list["Kullanici"]] = relationship(
+        "Kullanici",
+        secondary="kullanici_rolleri",
+        back_populates="roller",
+        lazy="selectin",
+    )
+
     __table_args__ = (
         CheckConstraint(
-            "kod IN ('GARSON', 'BAR', 'MUTFAK', 'KASA', 'YONETICI')",
+            "kod IN ('GARSON', 'BAR', 'MUTFAK', 'KASA', 'YONETICI', 'MUDUR')",
         ),
     )

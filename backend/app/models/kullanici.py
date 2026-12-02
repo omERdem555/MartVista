@@ -1,5 +1,5 @@
 from sqlalchemy import Boolean, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import (
     Base,
@@ -28,4 +28,11 @@ class Kullanici(
         Boolean,
         nullable=False,
         server_default="true",
+    )
+
+    roller: Mapped[list["Rol"]] = relationship(
+        "Rol",
+        secondary="kullanici_rolleri",
+        back_populates="kullanicilar",
+        lazy="selectin",
     )

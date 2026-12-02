@@ -3,6 +3,7 @@ from app.services.kategori import CategoryService
 from app.services.siparis import OrderService
 from app.services.urun import ProductService
 from app.services.masa import TableService
+from app.services.kimlik import KimlikService
 
 
 __all__ = [
@@ -11,4 +12,5 @@ __all__ = [
     "TableService",
     "CartService",
     "OrderService",
+    "KimlikService",
 ]
