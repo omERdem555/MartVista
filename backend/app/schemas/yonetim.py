@@ -10,11 +10,13 @@ class KategoriGirdisi(BaseModel):
 
     id: UUID
     ad: str
+    sira: int
     aktif_mi: bool
 
 
 class KategoriOlusturIste(BaseModel):
     ad: str = Field(min_length=1, max_length=100)
+    sira: int = Field(default=0, ge=0)
     aktif_mi: bool = True
 
     @field_validator("ad", mode="before")
@@ -25,6 +27,7 @@ class KategoriOlusturIste(BaseModel):
 
 class KategoriGuncelleIste(BaseModel):
     ad: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    sira: Optional[int] = Field(default=None, ge=0)
     aktif_mi: Optional[bool] = None
 
     @field_validator("ad", mode="before")
@@ -157,6 +160,7 @@ class MasaGirdisi(BaseModel):
     id: UUID
     numara: int
     ad: str
+    bolge: Optional[str]
     kapasite: int
     aktif_mi: bool
 
@@ -164,6 +168,7 @@ class MasaGirdisi(BaseModel):
 class MasaOlusturIste(BaseModel):
     numara: int = Field(gt=0)
     ad: str = Field(min_length=1, max_length=50)
+    bolge: Optional[str] = Field(default=None, max_length=100)
     kapasite: int = Field(gt=0, le=32767)
     aktif_mi: bool = True
 
@@ -172,10 +177,18 @@ class MasaOlusturIste(BaseModel):
     def adi_temizle(cls, deger: object) -> object:
         return deger.strip() if isinstance(deger, str) else deger
 
+    @field_validator("bolge", mode="before")
+    @classmethod
+    def bolgeyi_temizle(cls, deger: object) -> object:
+        if isinstance(deger, str):
+            return deger.strip() or None
+        return deger
+
 
 class MasaGuncelleIste(BaseModel):
     numara: Optional[int] = Field(default=None, gt=0)
     ad: Optional[str] = Field(default=None, min_length=1, max_length=50)
+    bolge: Optional[str] = Field(default=None, max_length=100)
     kapasite: Optional[int] = Field(default=None, gt=0, le=32767)
     aktif_mi: Optional[bool] = None
 
@@ -183,6 +196,13 @@ class MasaGuncelleIste(BaseModel):
     @classmethod
     def adi_temizle(cls, deger: object) -> object:
         return deger.strip() if isinstance(deger, str) else deger
+
+    @field_validator("bolge", mode="before")
+    @classmethod
+    def bolgeyi_temizle(cls, deger: object) -> object:
+        if isinstance(deger, str):
+            return deger.strip() or None
+        return deger
 
 
 class RolYonetimGirdisi(BaseModel):

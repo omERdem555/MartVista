@@ -62,7 +62,11 @@ async def kategori_olustur(
     istek: KategoriOlusturIste,
     service: YonetimService = Depends(get_yonetim_service),
 ) -> Category:
-    return await service.kategori_olustur(istek.ad, istek.aktif_mi)
+    return await service.kategori_olustur(
+        istek.ad,
+        istek.sira,
+        istek.aktif_mi,
+    )
 
 
 @router.patch(

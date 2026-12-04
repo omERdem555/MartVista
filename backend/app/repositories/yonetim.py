@@ -37,7 +37,12 @@ class YonetimRepository:
             sorgu = sorgu.where(getattr(model, "silinme_tarihi").is_(None))
         if not pasifleri_goster and hasattr(model, "aktif_mi"):
             sorgu = sorgu.where(getattr(model, "aktif_mi").is_(True))
-        if hasattr(model, "ad"):
+        if hasattr(model, "sira"):
+            sorgu = sorgu.order_by(
+                getattr(model, "sira"),
+                getattr(model, "ad"),
+            )
+        elif hasattr(model, "ad"):
             sorgu = sorgu.order_by(getattr(model, "ad"))
         elif hasattr(model, "numara"):
             sorgu = sorgu.order_by(getattr(model, "numara"))

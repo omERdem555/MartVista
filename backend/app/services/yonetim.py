@@ -100,9 +100,10 @@ class YonetimService:
     async def kategori_olustur(
         self,
         ad: str,
+        sira: int,
         aktif_mi: bool,
     ) -> Category:
-        kategori = Category(ad=ad, aktif_mi=aktif_mi)
+        kategori = Category(ad=ad, sira=sira, aktif_mi=aktif_mi)
         await self.repository.ekle(kategori)
         await self._flush()
         return kategori

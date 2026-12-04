@@ -3,11 +3,15 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE TABLE kategoriler (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     ad VARCHAR(100) NOT NULL,
+    sira INTEGER NOT NULL DEFAULT 0 CHECK (sira >= 0),
     aktif_mi BOOLEAN NOT NULL DEFAULT TRUE,
     silinme_tarihi TIMESTAMPTZ,
     olusturma_tarihi TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     guncelleme_tarihi TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE INDEX idx_kategoriler_sira
+    ON kategoriler(sira, ad);
 
 CREATE TABLE hazirlama_istasyonlari (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -47,6 +51,7 @@ CREATE TABLE masalar (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     numara INTEGER NOT NULL UNIQUE CHECK (numara > 0),
     ad VARCHAR(50) NOT NULL,
+    bolge VARCHAR(100),
     kapasite SMALLINT NOT NULL CHECK (kapasite > 0),
     aktif_mi BOOLEAN NOT NULL DEFAULT TRUE,
     silinme_tarihi TIMESTAMPTZ,

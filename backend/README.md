@@ -50,8 +50,9 @@ sunucuda saklanmadığından çıkış belirteci süresi dolana kadar iptal edil
 ### Faz 7 yönetim uç noktaları
 
 `/api/yonetim` altındaki kategori, ürün/fiyat, ürün seçeneği, hazırlama
-istasyonu, masa ve rol uç noktaları `/docs` içinde listelenir. Listeleme
-işlemleri `YONETICI` ve `MUDUR`; kayıt oluşturma, güncelleme ve arşivleme
+istasyonu, masa ve rol uç noktaları `/docs` içinde listelenir. Kategoriler
+`sira` alanına göre listelenir; masalarda isteğe bağlı `bolge` tutulur.
+Listeleme işlemleri `YONETICI` ve `MUDUR`; kayıt oluşturma, güncelleme ve arşivleme
 işlemleri yalnızca `YONETICI` rolüyle kullanılabilir. Liste uç noktaları varsayılan
 olarak etkin kayıtları döndürür; `pasifleri_goster=true` ile devre dışı
 kayıtlar da görüntülenebilir. Silme uçları veriyi fiziksel olarak silmez,
@@ -60,7 +61,7 @@ arşivler.
 Roller veritabanındaki sabit rol kodlarıyla sınırlıdır; yeni rol veya dinamik
 izin tanımı oluşturulamaz. `YONETICI` rolü devre dışı bırakılamaz. Ürün görseli
 yönetimi bu aşamada ertelenmiştir; mevcut veritabanı şemasına görsel alanı
-eklenmemiştir.
+eklenmemiştir. Masa QR üretimi Faz 8 kapsamında ele alınacaktır.
 
 `YONETICI` sistem yöneticisidir; `MUDUR` operasyon yöneticisidir. MUDUR çalışan
 listesini görebilir ancak kullanıcı oluşturamaz veya rol atayamaz. İlk yönetici

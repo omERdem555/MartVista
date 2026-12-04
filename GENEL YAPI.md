@@ -202,7 +202,8 @@ Sistemin işletme tarafından yapılandırılabilmesi sağlanacak. Backend'de
 `/api/yonetim` altında aşağıdaki yönetim işlemleri uygulanmıştır:
 
 - Kategori, ürün, fiyat ve ürün açıklaması yönetimi
-- Ürün seçenekleri, hazırlama istasyonları ve masa yönetimi
+- Kategori sıralaması; ürün seçenekleri ve hazırlama istasyonları yönetimi
+- Masa yönetimi (masa numarası, kapasite ve bölge)
 - Sabit rol listesini görüntüleme ve etkinlik durumunu yönetme
 - Kullanıcı etkinlik durumu yönetimi; kullanıcı oluşturma ve rol atama Faz 6
   uç noktaları üzerinden devam eder
@@ -214,7 +215,16 @@ Sistemin işletme tarafından yapılandırılabilmesi sağlanacak. Backend'de
 
 Ürün görselleri kullanıcı isteğiyle bu aşamada ertelenmiştir; mevcut veritabanı
 şemasına görsel alanı eklenmemiştir. Sabit rol kısıtı nedeniyle yeni rol veya
-dinamik izin tanımı da eklenemez.
+dinamik izin tanımı da eklenemez. QR üretimi, masaya özel QR akışıyla birlikte
+Faz 8 kapsamındadır; yönetim arayüzü bu backend API'lerinin üzerine daha sonra
+eklenecektir. Bu aşamadaki doğrulama API entegrasyon testidir, tarayıcı arayüzü
+testi değildir.
+
+Faz 7 rol sınırları test edilmiştir: YONETICI yönetim değişikliklerini yapar;
+MUDUR yönetim verilerini ve personel listesini okuyabilir ancak değişiklik
+yapamaz. MUDUR'un sipariş/masa operasyonu, personel operasyonu ve raporlama
+yetkileri Faz 10, 13 ve 16'nın API'leri geldikçe eklenecek ve o fazlarda ayrıca
+test edilecektir.
 
 Bu faz operasyon sisteminin kullanacağı temel verileri oluşturacak.
 ---
