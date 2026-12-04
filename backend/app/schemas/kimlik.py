@@ -20,6 +20,7 @@ class RolCevap(BaseModel):
 
     kod: str
     ad: str
+    aktif_mi: bool
 
 
 class KullaniciCevap(BaseModel):

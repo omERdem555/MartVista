@@ -2,8 +2,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 
+from app.core.exceptions import AppException
+from app.api.musteri import musteri_baglamini_getir
 from app.api.dependencies import get_order_service
 from app.schemas import OrderResponse
+from app.services.musteri import MusteriBaglami
 from app.services import OrderService
 
 
@@ -24,8 +27,11 @@ old_router = APIRouter(
 )
 async def create_order_from_cart(
     sepet_id: UUID,
+    baglam: MusteriBaglami = Depends(musteri_baglamini_getir),
     service: OrderService = Depends(get_order_service),
 ) -> OrderResponse:
+    if baglam.sepet.id != sepet_id:
+        raise AppException("Sepet bulunamadı.", 404)
     order = await service.sepetten_siparis_olustur(
         sepet_id,
     )
@@ -41,7 +47,10 @@ async def create_order_from_cart(
 )
 async def create_order_from_cart_compat(
     sepet_id: UUID,
+    baglam: MusteriBaglami = Depends(musteri_baglamini_getir),
     service: OrderService = Depends(get_order_service),
 ) -> OrderResponse:
+    if baglam.sepet.id != sepet_id:
+        raise AppException("Sepet bulunamadı.", 404)
     order = await service.create_order_from_cart(sepet_id)
     return OrderResponse.model_validate(order)

@@ -1,3 +1,4 @@
+import hashlib
 from decimal import Decimal
 from uuid import uuid4
 
@@ -52,6 +53,10 @@ async def test_create_order_from_cart_api() -> None:
             session.add(product)
             await session.flush()
             cart = await create_test_cart(session, table)
+            musteri_anahtari = "test-order-customer-session"
+            cart.musteri_oturumu.oturum_anahtari_hash = hashlib.sha256(
+                musteri_anahtari.encode("utf-8")
+            ).hexdigest()
             session.add(
                 CartItem(
                     sepet_id=cart.id,
@@ -69,6 +74,7 @@ async def test_create_order_from_cart_api() -> None:
             ) as client:
                 response = await client.post(
                     f"/api/siparisler/sepetten/{cart.id}",
+                    headers={"X-Musteri-Oturum": musteri_anahtari},
                 )
 
             assert response.status_code == 201
@@ -123,6 +129,15 @@ async def test_create_order_from_nonexistent_cart_api() -> None:
                 yield session
 
             app.dependency_overrides[get_db_session] = override_get_db_session
+            table = create_test_table(f"Missing Cart {uuid4().hex[:8]}")
+            session.add(table)
+            await session.flush()
+            cart = await create_test_cart(session, table)
+            musteri_anahtari = "test-missing-cart-session"
+            cart.musteri_oturumu.oturum_anahtari_hash = hashlib.sha256(
+                musteri_anahtari.encode("utf-8")
+            ).hexdigest()
+            await session.flush()
             transport = ASGITransport(app=app)
             async with AsyncClient(
                 transport=transport,
@@ -130,9 +145,10 @@ async def test_create_order_from_nonexistent_cart_api() -> None:
             ) as client:
                 response = await client.post(
                     f"/api/siparisler/sepetten/{uuid4()}",
+                    headers={"X-Musteri-Oturum": musteri_anahtari},
                 )
 
-            assert response.status_code == 400
+            assert response.status_code == 404
             assert response.json() == {"detail": "Sepet bulunamadı."}
     finally:
         app.dependency_overrides.pop(get_db_session, None)

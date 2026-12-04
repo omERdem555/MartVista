@@ -1,12 +1,15 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Optional, TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Numeric, String, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, UUIDPrimaryKeyMixin
+
+if TYPE_CHECKING:
+    from app.models.siparis import SiparisKalemi
 
 
 class SiparisKalemSecenegi(UUIDPrimaryKeyMixin, Base):
@@ -26,6 +29,10 @@ class SiparisKalemSecenegi(UUIDPrimaryKeyMixin, Base):
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),
+    )
+    siparis_kalemi: Mapped["SiparisKalemi"] = relationship(
+        "SiparisKalemi",
+        back_populates="secenekler",
     )
 
     __table_args__ = (

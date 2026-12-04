@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 from uuid import UUID
 
 from sqlalchemy import (
@@ -8,12 +8,16 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
-    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 from app.models.enumlar import SepetDurumu
+
+if TYPE_CHECKING:
+    from app.models.musteri_oturumu import MusteriOturumu
+    from app.models.sepet_kalem_secenegi import SepetKalemSecenegi
+    from app.models.urun import Product
 
 
 class Sepet(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -74,11 +78,16 @@ class SepetKalemi(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         "Product",
         lazy="selectin",
     )
+    secenekler: Mapped[list["SepetKalemSecenegi"]] = relationship(
+        "SepetKalemSecenegi",
+        back_populates="sepet_kalemi",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
 
     __table_args__ = (
         CheckConstraint("adet > 0"),
         Index("idx_sepet_kalemleri_sepet", "sepet_id"),
-        UniqueConstraint("sepet_id", "urun_id"),
     )
 
 

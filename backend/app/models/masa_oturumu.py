@@ -1,11 +1,14 @@
 from datetime import datetime
-from typing import Optional
+from typing import Optional, TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+
+if TYPE_CHECKING:
+    from app.models.masa import Masa
 
 
 class MasaOturumu(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -27,6 +30,10 @@ class MasaOturumu(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     kapanis_tarihi: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
+    )
+    masa: Mapped["Masa"] = relationship(
+        "Masa",
+        lazy="selectin",
     )
 
     __table_args__ = (

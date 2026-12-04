@@ -302,7 +302,7 @@ class YonetimService:
         return await self.repository.listele(Table, pasifleri_goster)
 
     async def masa_olustur(self, alanlar: dict[str, object]) -> Table:
-        masa = Table(**alanlar)
+        masa = Table(**alanlar, aktif_mi=False)
         await self.repository.ekle(masa)
         await self._flush()
         return masa
@@ -313,6 +313,11 @@ class YonetimService:
         alanlar: dict[str, object],
     ) -> Table:
         masa = await self._getir(Table, masa_id, "Masa")
+        if alanlar.get("aktif_mi") is True and not masa.aktif_mi:
+            raise AppException(
+                "Kapalı masa yalnızca masa açma isteği onaylanarak açılabilir.",
+                409,
+            )
         if alanlar.get("aktif_mi") is False and await (
             self.repository.acik_masa_oturumu_var(masa_id)
         ):

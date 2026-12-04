@@ -1,0 +1,232 @@
+from typing import Optional, Union
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Header, Response, status
+
+from app.core.exceptions import AppException
+from app.schemas import OrderResponse
+from app.schemas.musteri import (
+    MasaAcmaBeklemeCevap,
+    MasaAcmaIstekDurumuCevap,
+    MusteriKategoriCevap,
+    MusteriOturumBilgisiCevap,
+    MusteriOturumuCevap,
+    MusteriSiparisTakipCevap,
+    MusteriUrunCevap,
+    SepetCevap,
+    SepetKalemiDegistirIste,
+    SepetKalemiYazIste,
+    SiparisKalemiTakipCevap,
+)
+from app.services import OrderService
+from app.services.musteri import MusteriBaglami, MusteriService
+from app.api.dependencies import get_musteri_service, get_order_service
+
+
+router = APIRouter(prefix="/musteri", tags=["QR müşteri"])
+
+
+async def musteri_baglamini_getir(
+    musteri_anahtari: Optional[str] = Header(
+        default=None,
+        alias="X-Musteri-Oturum",
+    ),
+    service: MusteriService = Depends(get_musteri_service),
+) -> MusteriBaglami:
+    if not musteri_anahtari:
+        raise AppException("Müşteri oturum anahtarı gerekli.", 401)
+    return await service.musteri_baglamini_getir(musteri_anahtari)
+
+
+@router.get(
+    "/kategoriler",
+    response_model=list[MusteriKategoriCevap],
+)
+async def kategorileri_listele(
+    service: MusteriService = Depends(get_musteri_service),
+) -> list[dict[str, object]]:
+    return [
+        {
+            "id": kategori.id,
+            "ad": kategori.ad,
+            "sira": kategori.sira,
+        }
+        for kategori in await service.kategorileri_listele()
+    ]
+
+
+@router.get(
+    "/kategoriler/{kategori_id}/urunler",
+    response_model=list[MusteriUrunCevap],
+)
+async def kategori_urunlerini_listele(
+    kategori_id: UUID,
+    service: MusteriService = Depends(get_musteri_service),
+) -> list[dict[str, object]]:
+    return await service.urunleri_listele(kategori_id)
+
+
+@router.post(
+    "/masalar/{masa_id}/oturum",
+    response_model=Union[MusteriOturumuCevap, MasaAcmaBeklemeCevap],
+    status_code=status.HTTP_201_CREATED,
+)
+async def masaya_giris_yap(
+    masa_id: UUID,
+    response: Response,
+    service: MusteriService = Depends(get_musteri_service),
+) -> Union[MusteriOturumuCevap, MasaAcmaBeklemeCevap]:
+    istek, oturum = await service.musteriyi_masa_oturumuna_al(masa_id)
+    if istek is not None:
+        response.status_code = status.HTTP_202_ACCEPTED
+        return MasaAcmaBeklemeCevap(
+            istek_id=istek.id,
+            mesaj="Masa açma isteğiniz personele iletildi.",
+        )
+    if oturum is None:
+        raise AppException("Müşteri oturumu oluşturulamadı.", 500)
+    return MusteriOturumuCevap(**oturum)
+
+
+@router.get(
+    "/masa-acilma-istekleri/{istek_id}",
+    response_model=MasaAcmaIstekDurumuCevap,
+)
+async def masa_acilma_istegini_sorgula(
+    istek_id: UUID,
+    service: MusteriService = Depends(get_musteri_service),
+) -> MasaAcmaIstekDurumuCevap:
+    istek = await service.masa_acma_istegini_getir(istek_id)
+    return MasaAcmaIstekDurumuCevap(
+        id=istek.id,
+        masa_id=istek.masa_id,
+        durum=istek.durum,
+    )
+
+
+@router.get(
+    "/oturum",
+    response_model=MusteriOturumBilgisiCevap,
+)
+async def mevcut_musteri_oturumunu_getir(
+    baglam: MusteriBaglami = Depends(musteri_baglamini_getir),
+    service: MusteriService = Depends(get_musteri_service),
+) -> dict[str, object]:
+    masa = baglam.oturum.masa_oturumu.masa
+    return {
+        "masa_id": masa.id,
+        "masa_numarasi": masa.numara,
+        "masa_adi": masa.ad,
+        "sepet": service.sepet_cevabini_hazirla(baglam.sepet),
+    }
+
+
+@router.get("/sepet", response_model=SepetCevap)
+async def sepeti_getir(
+    baglam: MusteriBaglami = Depends(musteri_baglamini_getir),
+    service: MusteriService = Depends(get_musteri_service),
+) -> dict[str, object]:
+    return service.sepet_cevabini_hazirla(baglam.sepet)
+
+
+@router.post(
+    "/sepet/kalemleri",
+    response_model=SepetCevap,
+    status_code=status.HTTP_201_CREATED,
+)
+async def sepet_kalemini_ekle(
+    istek: SepetKalemiYazIste,
+    baglam: MusteriBaglami = Depends(musteri_baglamini_getir),
+    service: MusteriService = Depends(get_musteri_service),
+) -> dict[str, object]:
+    sepet = await service.sepet_kalemini_ekle(
+        baglam=baglam,
+        urun_id=istek.urun_id,
+        adet=istek.adet,
+        musteri_notu=istek.musteri_notu,
+        urun_secenegi_idleri=istek.urun_secenegi_idleri,
+    )
+    return service.sepet_cevabini_hazirla(sepet)
+
+
+@router.patch(
+    "/sepet/kalemleri/{kalem_id}",
+    response_model=SepetCevap,
+)
+async def sepet_kalemini_guncelle(
+    kalem_id: UUID,
+    istek: SepetKalemiDegistirIste,
+    baglam: MusteriBaglami = Depends(musteri_baglamini_getir),
+    service: MusteriService = Depends(get_musteri_service),
+) -> dict[str, object]:
+    sepet = await service.sepet_kalemini_guncelle(
+        baglam,
+        kalem_id,
+        istek.model_dump(exclude_unset=True),
+    )
+    return service.sepet_cevabini_hazirla(sepet)
+
+
+@router.delete(
+    "/sepet/kalemleri/{kalem_id}",
+    response_model=SepetCevap,
+)
+async def sepet_kalemini_sil(
+    kalem_id: UUID,
+    baglam: MusteriBaglami = Depends(musteri_baglamini_getir),
+    service: MusteriService = Depends(get_musteri_service),
+) -> dict[str, object]:
+    sepet = await service.sepet_kalemini_sil(baglam, kalem_id)
+    return service.sepet_cevabini_hazirla(sepet)
+
+
+@router.post(
+    "/sepet/odeme",
+    response_model=OrderResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def sepeti_siparise_donustur(
+    baglam: MusteriBaglami = Depends(musteri_baglamini_getir),
+    order_service: OrderService = Depends(get_order_service),
+) -> OrderResponse:
+    siparis = await order_service.sepetten_siparis_olustur(
+        baglam.sepet.id
+    )
+    return OrderResponse.model_validate(siparis)
+
+
+@router.get(
+    "/siparisler",
+    response_model=list[MusteriSiparisTakipCevap],
+)
+async def musteri_siparislerini_listele(
+    baglam: MusteriBaglami = Depends(musteri_baglamini_getir),
+    service: MusteriService = Depends(get_musteri_service),
+) -> list[MusteriSiparisTakipCevap]:
+    siparisler = await service.siparisleri_listele(baglam)
+    return [
+        MusteriSiparisTakipCevap(
+            id=siparis.id,
+            durum=siparis.durum,
+            olusturma_tarihi=siparis.olusturma_tarihi,
+            kalemler=[
+                SiparisKalemiTakipCevap(
+                    id=kalem.id,
+                    urun_adi=kalem.urun_adi,
+                    birim_fiyat=kalem.birim_fiyat,
+                    adet=kalem.adet,
+                    durum=kalem.durum,
+                    secenekler=[
+                        {
+                            "urun_secenegi_id": secenek.urun_secenegi_id,
+                            "ad": secenek.secenek_adi,
+                            "ek_fiyat": secenek.ek_fiyat,
+                        }
+                        for secenek in kalem.secenekler
+                    ],
+                )
+                for kalem in siparis.kalemler
+            ],
+        )
+        for siparis in siparisler
+    ]

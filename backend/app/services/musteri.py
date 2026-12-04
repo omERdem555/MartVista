@@ -1,0 +1,351 @@
+import hashlib
+import secrets
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+from typing import Optional
+from uuid import UUID
+
+from app.core.exceptions import AppException
+from app.models import (
+    Cart,
+    CartItem,
+    Category,
+    MasaAcilmaIstegi,
+    MasaOturumu,
+    MusteriOturumu,
+    Order,
+    SepetKalemSecenegi,
+)
+from app.models.enumlar import CartStatus
+from app.repositories.musteri import MusteriRepository
+
+
+@dataclass(frozen=True)
+class MusteriBaglami:
+    oturum: MusteriOturumu
+    sepet: Cart
+
+
+class MusteriService:
+    def __init__(self, repository: MusteriRepository) -> None:
+        self.repository = repository
+        self.session = repository.session
+
+    @staticmethod
+    def _anahtari_hashle(anahtar: str) -> str:
+        return hashlib.sha256(anahtar.encode("utf-8")).hexdigest()
+
+    async def musteriyi_masa_oturumuna_al(
+        self,
+        masa_id: UUID,
+    ) -> tuple[Optional[MasaAcilmaIstegi], Optional[dict[str, object]]]:
+        masa = await self.repository.masa_kilitle(masa_id)
+        if masa is None:
+            raise AppException("Masa bulunamadı.", 404)
+
+        if not masa.aktif_mi:
+            istek = await self.repository.bekleyen_istegi_getir(masa_id)
+            if istek is None:
+                istek = MasaAcilmaIstegi(masa_id=masa_id)
+                await self.repository.ekle(istek)
+            return istek, None
+
+        masa_oturumu = await self.repository.acik_masa_oturumu_getir(masa_id)
+        if masa_oturumu is None:
+            masa_oturumu = MasaOturumu(
+                masa_id=masa_id,
+                durum="ACIK",
+            )
+            await self.repository.ekle(masa_oturumu)
+
+        musteri_anahtari = secrets.token_urlsafe(32)
+        musteri_oturumu = MusteriOturumu(
+            masa_oturum_id=masa_oturumu.id,
+            oturum_anahtari_hash=self._anahtari_hashle(musteri_anahtari),
+            durum="AKTIF",
+            son_kullanma_tarihi=(
+                datetime.now(timezone.utc) + timedelta(hours=12)
+            ),
+        )
+        await self.repository.ekle(musteri_oturumu)
+        sepet = Cart(
+            musteri_oturum_id=musteri_oturumu.id,
+            durum=CartStatus.AKTIF,
+        )
+        await self.repository.ekle(sepet)
+        return None, {
+            "durum": "ERISIME_ACIK",
+            "musteri_oturumu_anahtari": musteri_anahtari,
+            "masa_id": masa.id,
+            "masa_numarasi": masa.numara,
+            "masa_adi": masa.ad,
+            "sepet_id": sepet.id,
+        }
+
+    async def masa_acma_istegini_getir(
+        self,
+        istek_id: UUID,
+    ) -> MasaAcilmaIstegi:
+        istek = await self.repository.istek_durumunu_getir(istek_id)
+        if istek is None:
+            raise AppException("Masa açma isteği bulunamadı.", 404)
+        return istek
+
+    async def bekleyen_masa_acma_isteklerini_listele(
+        self,
+    ) -> list[MasaAcilmaIstegi]:
+        return await self.repository.bekleyen_istekleri_listele()
+
+    async def masa_acma_istegine_karar_ver(
+        self,
+        istek_id: UUID,
+        karar: str,
+        kullanici_id: UUID,
+    ) -> MasaAcilmaIstegi:
+        istek = await self.repository.istek_getir(istek_id, kilitle=True)
+        if istek is None:
+            raise AppException("Masa açma isteği bulunamadı.", 404)
+        if istek.durum != "BEKLIYOR":
+            raise AppException(
+                "Bu masa açma isteği daha önce sonuçlandırılmış.",
+                409,
+            )
+
+        masa = await self.repository.masa_kilitle(istek.masa_id)
+        if masa is None:
+            raise AppException("Masa bulunamadı.", 404)
+        istek.masa = masa
+        if karar == "ONAYLA":
+            masa.aktif_mi = True
+            masa_oturumu = await self.repository.acik_masa_oturumu_getir(
+                masa.id
+            )
+            if masa_oturumu is None:
+                masa_oturumu = MasaOturumu(
+                    masa_id=masa.id,
+                    durum="ACIK",
+                )
+                await self.repository.ekle(masa_oturumu)
+            istek.durum = "ONAYLANDI"
+        else:
+            istek.durum = "REDDEDILDI"
+        istek.karar_veren_kullanici_id = kullanici_id
+        istek.karar_tarihi = datetime.now(timezone.utc)
+        await self.repository.ekle(istek)
+        return istek
+
+    async def kategorileri_listele(self) -> list[Category]:
+        return await self.repository.kategorileri_listele()
+
+    async def urunleri_listele(
+        self,
+        kategori_id: UUID,
+    ) -> list[dict[str, object]]:
+        urunler = await self.repository.urunleri_listele(kategori_id)
+        secenekler = await self.repository.secenekleri_listele(
+            [urun.id for urun in urunler]
+        )
+        secenekleri_urunlere_gore: dict[UUID, list[dict[str, object]]] = {}
+        for secenek in secenekler:
+            secenekleri_urunlere_gore.setdefault(
+                secenek.urun_id,
+                [],
+            ).append(
+                {
+                    "id": secenek.id,
+                    "ad": secenek.ad,
+                    "ek_fiyat": secenek.ek_fiyat,
+                }
+            )
+        return [
+            {
+                "id": urun.id,
+                "kategori_id": urun.kategori_id,
+                "ad": urun.ad,
+                "aciklama": urun.aciklama,
+                "fiyat": urun.fiyat,
+                "secenekler": secenekleri_urunlere_gore.get(urun.id, []),
+            }
+            for urun in urunler
+        ]
+
+    async def musteri_baglamini_getir(
+        self,
+        musteri_anahtari: str,
+    ) -> MusteriBaglami:
+        oturum = await self.repository.musteri_oturumunu_getir(
+            self._anahtari_hashle(musteri_anahtari),
+            datetime.now(timezone.utc),
+        )
+        if oturum is None:
+            raise AppException(
+                "Müşteri oturumu geçersiz, kapalı veya süresi dolmuş.",
+                401,
+            )
+        sepet = await self.repository.sepeti_getir(oturum.id)
+        if sepet is None:
+            raise AppException("Müşteri sepeti bulunamadı.", 404)
+        return MusteriBaglami(oturum=oturum, sepet=sepet)
+
+    @staticmethod
+    def sepet_cevabini_hazirla(sepet: Cart) -> dict[str, object]:
+        kalemler: list[dict[str, object]] = []
+        genel_toplam = Decimal("0")
+        for kalem in sepet.kalemler:
+            secenek_toplami = sum(
+                (secenek.ek_fiyat for secenek in kalem.secenekler),
+                Decimal("0"),
+            )
+            satir_toplami = (
+                kalem.urun.fiyat + secenek_toplami
+            ) * kalem.adet
+            genel_toplam += satir_toplami
+            kalemler.append(
+                {
+                    "id": kalem.id,
+                    "urun_id": kalem.urun_id,
+                    "urun_adi": kalem.urun.ad,
+                    "birim_fiyat": kalem.urun.fiyat,
+                    "adet": kalem.adet,
+                    "musteri_notu": kalem.musteri_notu,
+                    "secenekler": [
+                        {
+                            "urun_secenegi_id": secenek.urun_secenegi_id,
+                            "ad": secenek.secenek_adi,
+                            "ek_fiyat": secenek.ek_fiyat,
+                        }
+                        for secenek in kalem.secenekler
+                    ],
+                    "satir_toplami": satir_toplami,
+                }
+            )
+        return {
+            "sepet_id": sepet.id,
+            "kalemler": kalemler,
+            "toplam": genel_toplam,
+            "durum": sepet.durum,
+        }
+
+    async def sepet_kalemini_ekle(
+        self,
+        baglam: MusteriBaglami,
+        urun_id: UUID,
+        adet: int,
+        musteri_notu: Optional[str],
+        urun_secenegi_idleri: list[UUID],
+    ) -> Cart:
+        self._sepeti_duzenlemeye_acik_dogrula(baglam.sepet)
+        urun = await self.repository.urunu_getir(urun_id)
+        if urun is None:
+            raise AppException("Ürün bulunamadı veya siparişe kapalı.", 404)
+        if len(set(urun_secenegi_idleri)) != len(urun_secenegi_idleri):
+            raise AppException("Aynı ürün seçeneği iki kez seçilemez.", 422)
+        secenekler = await self.repository.urun_seceneklerini_getir(
+            urun_id,
+            urun_secenegi_idleri,
+        )
+        if len(secenekler) != len(urun_secenegi_idleri):
+            raise AppException(
+                "Bir veya daha fazla ürün seçeneği geçersiz veya kapalı.",
+                422,
+            )
+        kalem = CartItem(
+            sepet_id=baglam.sepet.id,
+            urun_id=urun.id,
+            adet=adet,
+            musteri_notu=musteri_notu,
+            secenekler=[
+                SepetKalemSecenegi(
+                    urun_secenegi_id=secenek.id,
+                    secenek_adi=secenek.ad,
+                    ek_fiyat=secenek.ek_fiyat,
+                )
+                for secenek in secenekler
+            ],
+        )
+        await self.repository.ekle(kalem)
+        sepet = await self.repository.sepeti_getir(baglam.oturum.id)
+        if sepet is None:
+            raise AppException("Müşteri sepeti bulunamadı.", 404)
+        return sepet
+
+    async def sepet_kalemini_guncelle(
+        self,
+        baglam: MusteriBaglami,
+        kalem_id: UUID,
+        alanlar: dict[str, object],
+    ) -> Cart:
+        self._sepeti_duzenlemeye_acik_dogrula(baglam.sepet)
+        kalem = await self.repository.sepet_kalemini_getir(
+            baglam.sepet.id,
+            kalem_id,
+        )
+        if kalem is None:
+            raise AppException("Sepet kalemi bulunamadı.", 404)
+        if not alanlar:
+            raise AppException("En az bir alan gönderilmelidir.", 422)
+
+        if "urun_secenegi_idleri" in alanlar:
+            secenek_idleri = alanlar.pop("urun_secenegi_idleri")
+            if secenek_idleri is None:
+                secenek_idleri = []
+            if len(set(secenek_idleri)) != len(secenek_idleri):
+                raise AppException(
+                    "Aynı ürün seçeneği iki kez seçilemez.",
+                    422,
+                )
+            secenekler = await self.repository.urun_seceneklerini_getir(
+                kalem.urun_id,
+                secenek_idleri,
+            )
+            if len(secenekler) != len(secenek_idleri):
+                raise AppException(
+                    "Bir veya daha fazla ürün seçeneği geçersiz veya kapalı.",
+                    422,
+                )
+            kalem.secenekler = [
+                SepetKalemSecenegi(
+                    urun_secenegi_id=secenek.id,
+                    secenek_adi=secenek.ad,
+                    ek_fiyat=secenek.ek_fiyat,
+                )
+                for secenek in secenekler
+            ]
+        for alan, deger in alanlar.items():
+            setattr(kalem, alan, deger)
+        await self.repository.ekle(kalem)
+        sepet = await self.repository.sepeti_getir(baglam.oturum.id)
+        if sepet is None:
+            raise AppException("Müşteri sepeti bulunamadı.", 404)
+        return sepet
+
+    async def sepet_kalemini_sil(
+        self,
+        baglam: MusteriBaglami,
+        kalem_id: UUID,
+    ) -> Cart:
+        self._sepeti_duzenlemeye_acik_dogrula(baglam.sepet)
+        kalem = await self.repository.sepet_kalemini_getir(
+            baglam.sepet.id,
+            kalem_id,
+        )
+        if kalem is None:
+            raise AppException("Sepet kalemi bulunamadı.", 404)
+        await self.session.delete(kalem)
+        await self.session.flush()
+        sepet = await self.repository.sepeti_getir(baglam.oturum.id)
+        if sepet is None:
+            raise AppException("Müşteri sepeti bulunamadı.", 404)
+        return sepet
+
+    async def siparisleri_listele(
+        self,
+        baglam: MusteriBaglami,
+    ) -> list[Order]:
+        return await self.repository.siparisleri_listele(baglam.oturum.id)
+
+    @staticmethod
+    def _sepeti_duzenlemeye_acik_dogrula(sepet: Cart) -> None:
+        if sepet.durum != CartStatus.AKTIF:
+            raise AppException("Sepet aktif değil.", 409)

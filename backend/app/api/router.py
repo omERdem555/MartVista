@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.kimlik import kullanicilar_router, router as kimlik_router
+from app.api.musteri import router as musteri_router
 from app.api.siparisler import old_router, router as order_router
 from app.api.yonetim import router as yonetim_router
 
@@ -13,3 +14,4 @@ api_router.include_router(old_router)
 api_router.include_router(kimlik_router)
 api_router.include_router(kullanicilar_router)
 api_router.include_router(yonetim_router)
+api_router.include_router(musteri_router)

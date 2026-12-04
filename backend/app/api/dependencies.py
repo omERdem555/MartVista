@@ -22,6 +22,7 @@ from app.repositories import (
     TableRepository,
 )
 from app.repositories.kullanici import KullaniciRepository
+from app.repositories.musteri import MusteriRepository
 from app.repositories.yonetim import YonetimRepository
 from app.services import (
     CartService,
@@ -31,6 +32,7 @@ from app.services import (
     TableService,
 )
 from app.services.kimlik import KimlikService
+from app.services.musteri import MusteriService
 from app.services.yonetim import YonetimService
 
 
@@ -191,3 +193,9 @@ async def get_yonetim_service(
     session: AsyncSession = Depends(get_db_session),
 ) -> AsyncGenerator[YonetimService, None]:
     yield YonetimService(YonetimRepository(session))
+
+
+async def get_musteri_service(
+    session: AsyncSession = Depends(get_db_session),
+) -> AsyncGenerator[MusteriService, None]:
+    yield MusteriService(MusteriRepository(session))

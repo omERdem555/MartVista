@@ -53,7 +53,7 @@ CREATE TABLE masalar (
     ad VARCHAR(50) NOT NULL,
     bolge VARCHAR(100),
     kapasite SMALLINT NOT NULL CHECK (kapasite > 0),
-    aktif_mi BOOLEAN NOT NULL DEFAULT TRUE,
+    aktif_mi BOOLEAN NOT NULL DEFAULT FALSE,
     silinme_tarihi TIMESTAMPTZ,
     olusturma_tarihi TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     guncelleme_tarihi TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -104,8 +104,19 @@ CREATE TABLE sepet_kalemleri (
     adet INTEGER NOT NULL CHECK (adet > 0),
     musteri_notu TEXT,
     olusturma_tarihi TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    guncelleme_tarihi TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE sepet_kalem_secenekleri (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    sepet_kalemi_id UUID NOT NULL
+        REFERENCES sepet_kalemleri(id) ON DELETE CASCADE,
+    urun_secenegi_id UUID NOT NULL REFERENCES urun_secenekleri(id),
+    secenek_adi VARCHAR(150) NOT NULL,
+    ek_fiyat NUMERIC(10,2) NOT NULL CHECK (ek_fiyat >= 0),
+    olusturma_tarihi TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     guncelleme_tarihi TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE (sepet_id, urun_id)
+    UNIQUE (sepet_kalemi_id, urun_secenegi_id)
 );
 
 CREATE TABLE roller (
@@ -135,9 +146,28 @@ CREATE TABLE kullanici_rolleri (
     PRIMARY KEY (kullanici_id, rol_id)
 );
 
+CREATE TABLE masa_acilma_istekleri (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    masa_id UUID NOT NULL REFERENCES masalar(id),
+    durum VARCHAR(20) NOT NULL DEFAULT 'BEKLIYOR'
+        CHECK (durum IN ('BEKLIYOR', 'ONAYLANDI', 'REDDEDILDI')),
+    karar_veren_kullanici_id UUID REFERENCES kullanicilar(id),
+    karar_tarihi TIMESTAMPTZ,
+    olusturma_tarihi TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    guncelleme_tarihi TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX uq_bekleyen_masa_acilma_istegi
+    ON masa_acilma_istekleri(masa_id)
+    WHERE durum = 'BEKLIYOR';
+
+CREATE INDEX idx_masa_acilma_istekleri_durum_tarih
+    ON masa_acilma_istekleri(durum, olusturma_tarihi);
+
 CREATE TABLE siparisler (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     masa_oturum_id UUID NOT NULL REFERENCES masa_oturumlari(id),
+    musteri_oturum_id UUID REFERENCES musteri_oturumlari(id),
     kaynak VARCHAR(20) NOT NULL CHECK (kaynak IN ('QR', 'GARSON')),
     durum VARCHAR(20) NOT NULL
         CHECK (durum IN ('YENI', 'HAZIRLANIYOR', 'HAZIR', 'TESLIM_EDILDI', 'IPTAL')),
@@ -225,6 +255,7 @@ CREATE INDEX idx_musteri_oturumlari_masa_oturumu ON musteri_oturumlari(masa_otur
 CREATE INDEX idx_musteri_oturumlari_son_kullanma ON musteri_oturumlari(son_kullanma_tarihi);
 CREATE INDEX idx_sepet_kalemleri_sepet ON sepet_kalemleri(sepet_id);
 CREATE INDEX idx_siparisler_masa_oturumu ON siparisler(masa_oturum_id);
+CREATE INDEX idx_siparisler_musteri_oturumu ON siparisler(musteri_oturum_id);
 CREATE INDEX idx_siparisler_durum ON siparisler(durum);
 CREATE INDEX idx_siparisler_tarih ON siparisler(olusturma_tarihi);
 CREATE INDEX idx_siparisler_kaynak ON siparisler(kaynak);

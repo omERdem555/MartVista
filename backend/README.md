@@ -61,7 +61,27 @@ arşivler.
 Roller veritabanındaki sabit rol kodlarıyla sınırlıdır; yeni rol veya dinamik
 izin tanımı oluşturulamaz. `YONETICI` rolü devre dışı bırakılamaz. Ürün görseli
 yönetimi bu aşamada ertelenmiştir; mevcut veritabanı şemasına görsel alanı
-eklenmemiştir. Masa QR üretimi Faz 8 kapsamında ele alınacaktır.
+eklenmemiştir.
+
+### Faz 8 QR müşteri uç noktaları
+
+- `GET /api/musteri/kategoriler` ve
+  `GET /api/musteri/kategoriler/{kategori_id}/urunler`: etkin menüyü döndürür.
+- `POST /api/musteri/masalar/{masa_id}/oturum`: açık masada müşteri oturumu
+  oluşturur; kapalı masada `202` ile personel onay isteği açar.
+- `GET /api/yonetim/masa-acilma-istekleri` ve
+  `POST /api/yonetim/masa-acilma-istekleri/{istek_id}/karar`: garson, kasa,
+  müdür veya yönetici bekleyen masa isteklerini yönetir.
+- Müşteri oturumu anahtarı `X-Musteri-Oturum` başlığıyla gönderilir. Bu başlık
+  sepet, sipariş oluşturma ve sipariş takibi uç noktalarında zorunludur.
+- `POST /api/musteri/sepet/odeme` sepeti siparişe dönüştürür;
+  `GET /api/musteri/siparisler` aynı müşteri oturumunun siparişlerini döndürür.
+
+Müşteri oturumu anahtarı 12 saat geçerlidir ve veritabanında yalnızca SHA-256
+özeti tutulur. Müşteri arayüzü şimdilik beklemeye alınmıştır. `frontend/`
+klasörü personel girişi ve rol bazlı çalışma alanlarına ayrılmıştır. Sipariş,
+bar, mutfak ve kasa operasyon uçları henüz tamamlanmadığından bu ekranlar
+hazırlık durumunu gösterir.
 
 `YONETICI` sistem yöneticisidir; `MUDUR` operasyon yöneticisidir. MUDUR çalışan
 listesini görebilir ancak kullanıcı oluşturamaz veya rol atayamaz. İlk yönetici

@@ -170,7 +170,6 @@ class MasaOlusturIste(BaseModel):
     ad: str = Field(min_length=1, max_length=50)
     bolge: Optional[str] = Field(default=None, max_length=100)
     kapasite: int = Field(gt=0, le=32767)
-    aktif_mi: bool = True
 
     @field_validator("ad", mode="before")
     @classmethod

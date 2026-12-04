@@ -49,7 +49,7 @@ class Masa(
     aktif_mi: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
-        server_default="true",
+        server_default="false",
     )
 
     __table_args__ = (

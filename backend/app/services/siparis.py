@@ -1,7 +1,8 @@
+from datetime import datetime, timezone
 from uuid import UUID
 
 from app.core.exceptions import AppException
-from app.models import Cart, Order, OrderItem
+from app.models import Order, OrderItem, SiparisKalemSecenegi
 from app.models.enumlar import (
     CartStatus,
     OrderItemStatus,
@@ -38,11 +39,26 @@ class SiparisService:
         if cart.durum != CartStatus.AKTIF:
             raise AppException("Sepet aktif değil.")
 
+        musteri_oturumu = cart.musteri_oturumu
+        masa_oturumu = musteri_oturumu.masa_oturumu
+        if (
+            musteri_oturumu.durum != "AKTIF"
+            or musteri_oturumu.son_kullanma_tarihi
+            <= datetime.now(timezone.utc)
+            or masa_oturumu.durum != "ACIK"
+            or not masa_oturumu.masa.aktif_mi
+        ):
+            raise AppException(
+                "Masa veya müşteri oturumu artık siparişe açık değil.",
+                409,
+            )
+
         if not cart.kalemler:
             raise AppException("Sepet boş.")
 
         order = Order(
-            masa_oturum_id=cart.musteri_oturumu.masa_oturum_id,
+            masa_oturum_id=musteri_oturumu.masa_oturum_id,
+            musteri_oturum_id=musteri_oturumu.id,
             kaynak=OrderSource.QR,
             durum=OrderStatus.YENI,
         )
@@ -59,9 +75,34 @@ class SiparisService:
                     f"Ürün bulunamadı: {cart_item.urun_id}",
                 )
 
-            if not product.aktif_mi:
+            if (
+                not product.aktif_mi
+                or product.silinme_tarihi is not None
+                or not product.category.aktif_mi
+                or product.category.silinme_tarihi is not None
+            ):
                 raise AppException(
                     f"Ürün aktif değil: {product.id}",
+                )
+
+            siparis_secenekleri = []
+            for sepet_secenegi in cart_item.secenekler:
+                urun_secenegi = sepet_secenegi.urun_secenegi
+                if (
+                    not urun_secenegi.aktif_mi
+                    or urun_secenegi.silinme_tarihi is not None
+                    or urun_secenegi.urun_id != product.id
+                ):
+                    raise AppException(
+                        "Sepetteki ürün seçeneklerinden biri artık kullanılamıyor.",
+                        409,
+                    )
+                siparis_secenekleri.append(
+                    SiparisKalemSecenegi(
+                        urun_secenegi_id=urun_secenegi.id,
+                        secenek_adi=sepet_secenegi.secenek_adi,
+                        ek_fiyat=sepet_secenegi.ek_fiyat,
+                    )
                 )
 
             order_item = OrderItem(
@@ -75,6 +116,7 @@ class SiparisService:
                 hazirlama_istasyonu_id=(
                     product.hazirlama_istasyonu_id
                 ),
+                secenekler=siparis_secenekleri,
             )
 
             await self.order_repository.add(order_item)

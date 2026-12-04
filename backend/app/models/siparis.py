@@ -1,5 +1,5 @@
 from decimal import Decimal
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 from uuid import UUID
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, Numeric, String, Text
@@ -12,6 +12,11 @@ from app.models.enumlar import (
     SiparisKaynagi,
 )
 
+if TYPE_CHECKING:
+    from app.models.masa_oturumu import MasaOturumu
+    from app.models.siparis_kalem_secenegi import SiparisKalemSecenegi
+    from app.models.urun import Product
+
 
 class Siparis(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "siparisler"
@@ -19,6 +24,10 @@ class Siparis(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     masa_oturum_id: Mapped[UUID] = mapped_column(
         ForeignKey("masa_oturumlari.id"),
         nullable=False,
+    )
+    musteri_oturum_id: Mapped[Optional[UUID]] = mapped_column(
+        ForeignKey("musteri_oturumlari.id"),
+        nullable=True,
     )
     kaynak: Mapped[SiparisKaynagi] = mapped_column(
         String(20),
@@ -49,6 +58,7 @@ class Siparis(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "durum IN ('YENI', 'HAZIRLANIYOR', 'HAZIR', 'TESLIM_EDILDI', 'IPTAL')",
         ),
         Index("idx_siparisler_masa_oturumu", "masa_oturum_id"),
+        Index("idx_siparisler_musteri_oturumu", "musteri_oturum_id"),
         Index("idx_siparisler_durum", "durum"),
         Index("idx_siparisler_tarih", "olusturma_tarihi"),
         Index("idx_siparisler_kaynak", "kaynak"),
@@ -98,6 +108,12 @@ class SiparisKalemi(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     urun: Mapped["Product"] = relationship(
         "Product",
+        lazy="selectin",
+    )
+    secenekler: Mapped[list["SiparisKalemSecenegi"]] = relationship(
+        "SiparisKalemSecenegi",
+        back_populates="siparis_kalemi",
+        cascade="all, delete-orphan",
         lazy="selectin",
     )
 

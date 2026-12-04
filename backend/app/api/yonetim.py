@@ -2,7 +2,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response, status
 
-from app.api.dependencies import get_yonetim_service, gerektir_roller
+from app.api.dependencies import (
+    get_musteri_service,
+    get_yonetim_service,
+    gerektir_roller,
+)
 from app.models import (
     Category,
     Kullanici,
@@ -13,6 +17,10 @@ from app.models import (
     UrunSecenegi,
 )
 from app.schemas.kimlik import KullaniciCevap
+from app.schemas.musteri import (
+    MasaAcmaKarariIste,
+    MasaAcmaIstekYonetimCevap,
+)
 from app.schemas.yonetim import (
     HazirlamaIstasyonuGirdisi,
     HazirlamaIstasyonuGuncelleIste,
@@ -33,6 +41,7 @@ from app.schemas.yonetim import (
     VarlikDurumuGuncelleIste,
 )
 from app.services.yonetim import YonetimService
+from app.services.musteri import MusteriService
 
 
 router = APIRouter(prefix="/yonetim", tags=["Yönetim"])
@@ -346,3 +355,57 @@ async def kullanici_durumunu_guncelle(
         kullanici_id,
         istek.aktif_mi,
     )
+
+
+@router.get(
+    "/masa-acilma-istekleri",
+    response_model=list[MasaAcmaIstekYonetimCevap],
+)
+async def bekleyen_masa_acilma_isteklerini_listele(
+    _: Kullanici = Depends(
+        gerektir_roller("GARSON", "KASA", "MUDUR", "YONETICI")
+    ),
+    service: MusteriService = Depends(get_musteri_service),
+) -> list[dict[str, object]]:
+    istekler = await service.bekleyen_masa_acma_isteklerini_listele()
+    return [
+        {
+            "id": istek.id,
+            "masa_id": istek.masa_id,
+            "masa_numarasi": istek.masa.numara,
+            "masa_adi": istek.masa.ad,
+            "bolge": istek.masa.bolge,
+            "durum": istek.durum,
+            "olusturma_tarihi": istek.olusturma_tarihi,
+        }
+        for istek in istekler
+    ]
+
+
+@router.post(
+    "/masa-acilma-istekleri/{istek_id}/karar",
+    response_model=MasaAcmaIstekYonetimCevap,
+)
+async def masa_acilma_istegine_karar_ver(
+    istek_id: UUID,
+    karar: MasaAcmaKarariIste,
+    kullanici: Kullanici = Depends(
+        gerektir_roller("GARSON", "KASA", "MUDUR", "YONETICI")
+    ),
+    service: MusteriService = Depends(get_musteri_service),
+) -> dict[str, object]:
+    istek = await service.masa_acma_istegine_karar_ver(
+        istek_id,
+        karar.karar,
+        kullanici.id,
+    )
+    masa = istek.masa
+    return {
+        "id": istek.id,
+        "masa_id": istek.masa_id,
+        "masa_numarasi": masa.numara,
+        "masa_adi": masa.ad,
+        "bolge": masa.bolge,
+        "durum": istek.durum,
+        "olusturma_tarihi": istek.olusturma_tarihi,
+    }

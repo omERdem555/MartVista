@@ -215,8 +215,8 @@ Sistemin işletme tarafından yapılandırılabilmesi sağlanacak. Backend'de
 
 Ürün görselleri kullanıcı isteğiyle bu aşamada ertelenmiştir; mevcut veritabanı
 şemasına görsel alanı eklenmemiştir. Sabit rol kısıtı nedeniyle yeni rol veya
-dinamik izin tanımı da eklenemez. QR üretimi, masaya özel QR akışıyla birlikte
-Faz 8 kapsamındadır; yönetim arayüzü bu backend API'lerinin üzerine daha sonra
+dinamik izin tanımı da eklenemez. Masaya özel QR ve müşteri akışı Faz 8
+kapsamındadır; yönetim arayüzü bu backend API'lerinin üzerine daha sonra
 eklenecektir. Bu aşamadaki doğrulama API entegrasyon testidir, tarayıcı arayüzü
 testi değildir.
 
@@ -253,6 +253,32 @@ Bu fazda:
 - Sipariş oluşturma
 - Sipariş geçmişi/takibi
 oluşturulacak.
+
+## Güncel uygulama durumu
+
+QR müşteri akışının backend API'leri ve veritabanı desteği korunmaktadır; ancak
+müşteri arayüzü şimdilik geliştirme kapsamından çıkarılmıştır. Öncelik
+`frontend/` altındaki personel portalıdır:
+
+- Personel girişi `POST /api/kimlik/giris` ile doğrulanır; kullanıcı ve etkin
+  roller `GET /api/kimlik/ben` üzerinden alınır.
+- Tek etkin rol doğrudan açılır. Birden fazla etkin rolü olan kullanıcıdan
+  çalışma alanı seçmesi istenir; yalnızca kendisine atanmış roller seçilebilir.
+- `YONETICI` admin, `MUDUR` yönetim; `GARSON`, `BAR`, `MUTFAK` ve `KASA`
+  personel çalışma alanlarına yönlenir.
+- Yönetici ve müdür mevcut yönetim API'lerinden özet verileri görebilir.
+  Garson/kasa/müdür/yönetici, masa açılma isteklerini personel API'si üzerinden
+  inceleyip karara bağlayabilir.
+- Sipariş, bar, mutfak ve kasa operasyon API'leri henüz tamamlanmadığından bu
+  alanlar arayüzde hazırlık aşamasında gösterilir; sahte operasyon verisi
+  üretilmez.
+- Yeni QR veritabanı değişiklikleri `f84d19a3b762` Alembic migration'ıyla
+  uygulanmıştır. Müşteri akışı API testleriyle; personel ekranı ise build/lint
+  ve tarayıcı smoke testiyle doğrulanmıştır.
+
+Personel hesabı herkese açık kayıt ekranından oluşturulmaz; kullanıcı ve rol
+ataması yönetici yetkisi gerektirir. Fiziksel masa QR görseli üretme/yazdırma
+arayüzü ile müşteri ekranı daha sonraki kapsamda ele alınacaktır.
 ---
 
 # FAZ 9 — SEPET VE SİPARİŞ ÇEKİRDEĞİ

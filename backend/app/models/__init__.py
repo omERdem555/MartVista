@@ -3,6 +3,7 @@ from app.models.bildirim import Bildirim
 from app.models.denetim_kaydi import DenetimKaydi
 from app.models.hesap_istegi import HesapIstegi
 from app.models.sepet import Cart, CartItem
+from app.models.sepet_kalem_secenegi import SepetKalemSecenegi
 Sepet = Cart
 SepetKalemi = CartItem
 from app.models.kullanici import Kullanici
@@ -32,6 +33,7 @@ from app.models.urun import Product
 from app.models.urun_secenegi import UrunSecenegi
 from app.models.masa import Masa
 Table = Masa
+from app.models.masa_acilma_istegi import MasaAcilmaIstegi
 from app.models.masa_oturumu import MasaOturumu
 TableSession = MasaOturumu
 from app.models.musteri_oturumu import MusteriOturumu
@@ -50,6 +52,8 @@ __all__ = [
     "MusteriOturumu",
     "Sepet",
     "SepetKalemi",
+    "SepetKalemSecenegi",
+    "MasaAcilmaIstegi",
     "Rol",
     "Kullanici",
     "KullaniciRolu",
