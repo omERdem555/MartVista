@@ -1,3 +1,4 @@
+import secrets
 from typing import Optional
 
 from sqlalchemy import (
@@ -6,6 +7,7 @@ from sqlalchemy import (
     Integer,
     SmallInteger,
     String,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -29,6 +31,12 @@ class Masa(
         Integer,
         nullable=False,
         unique=True,
+    )
+
+    qr_token: Mapped[str] = mapped_column(
+        String(64),
+        nullable=False,
+        default=lambda: secrets.token_urlsafe(32),
     )
 
     ad: Mapped[str] = mapped_column(
@@ -55,6 +63,7 @@ class Masa(
     __table_args__ = (
         CheckConstraint("numara > 0"),
         CheckConstraint("kapasite > 0"),
+        UniqueConstraint("qr_token", name="uq_masalar_qr_token"),
     )
 
 Table = Masa

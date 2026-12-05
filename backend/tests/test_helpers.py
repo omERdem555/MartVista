@@ -63,6 +63,7 @@ async def create_test_cart(
         masa_oturum_id=masa_oturumu.id,
         oturum_anahtari_hash=uuid4().hex,
         durum="AKTIF",
+        personel_onayli_mi=True,
         son_kullanma_tarihi=datetime.now(timezone.utc) + timedelta(hours=1),
     )
     session.add(musteri_oturumu)

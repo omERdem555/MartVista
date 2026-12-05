@@ -68,16 +68,20 @@ async def kategori_urunlerini_listele(
 
 
 @router.post(
-    "/masalar/{masa_id}/oturum",
+    "/qr/{qr_token}/oturum",
     response_model=Union[MusteriOturumuCevap, MasaAcmaBeklemeCevap],
     status_code=status.HTTP_201_CREATED,
 )
-async def masaya_giris_yap(
-    masa_id: UUID,
+async def qr_koduyla_masaya_giris_yap(
+    qr_token: str,
     response: Response,
+    istek_id: Optional[UUID] = None,
     service: MusteriService = Depends(get_musteri_service),
 ) -> Union[MusteriOturumuCevap, MasaAcmaBeklemeCevap]:
-    istek, oturum = await service.musteriyi_masa_oturumuna_al(masa_id)
+    istek, oturum = await service.qr_kodundan_masa_oturumuna_al(
+        qr_token,
+        istek_id,
+    )
     if istek is not None:
         response.status_code = status.HTTP_202_ACCEPTED
         return MasaAcmaBeklemeCevap(

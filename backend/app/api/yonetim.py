@@ -33,6 +33,7 @@ from app.schemas.yonetim import (
     KategoriGuncelleIste,
     KategoriOlusturIste,
     MasaGirdisi,
+    MasaQrBaglantisiCevap,
     MasaGuncelleIste,
     MasaOlusturIste,
     RolYonetimGirdisi,
@@ -335,6 +336,20 @@ async def masalari_listele(
     service: YonetimService = Depends(get_yonetim_service),
 ) -> list[Table]:
     return await service.masalari_listele(pasifleri_goster)
+
+
+@router.get(
+    "/masalar/qr-linkleri",
+    response_model=list[MasaQrBaglantisiCevap],
+    dependencies=[_yazma_yetkisi],
+)
+async def masa_qr_baglantilarini_listele(
+    service: YonetimService = Depends(get_yonetim_service),
+) -> list[dict[str, object]]:
+    return [
+        {"masa_id": masa.id, "qr_token": masa.qr_token}
+        for masa in await service.masalari_listele(pasifleri_goster=True)
+    ]
 
 
 @router.post(

@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -22,6 +22,11 @@ class MusteriOturumu(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     durum: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
+    )
+    personel_onayli_mi: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        server_default="false",
     )
     son_kullanma_tarihi: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

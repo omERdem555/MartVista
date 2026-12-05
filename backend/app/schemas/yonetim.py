@@ -167,6 +167,11 @@ class MasaGirdisi(BaseModel):
     aktif_mi: bool
 
 
+class MasaQrBaglantisiCevap(BaseModel):
+    masa_id: UUID
+    qr_token: str
+
+
 class MasaOlusturIste(BaseModel):
     numara: int = Field(gt=0)
     ad: str = Field(min_length=1, max_length=50)

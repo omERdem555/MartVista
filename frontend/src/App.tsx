@@ -11,6 +11,7 @@ import {
 } from './api'
 import KasaOperasyonPaneli from './KasaOperasyonPaneli'
 import MudurOperasyonPaneli from './MudurOperasyonPaneli'
+import MusteriArayuzu from './MusteriArayuzu'
 import YoneticiYapilandirma from './YoneticiYapilandirma'
 import './App.css'
 
@@ -111,6 +112,21 @@ function rolYoluIleUyumlu(rolKodu: string, yol: string): boolean {
   return Boolean(kok && (yol === kok || yol.startsWith(`${kok}/`)))
 }
 
+function musteriRotasiniCoz(yol: string): { bulundu: boolean; qrKodu: string | null } {
+  let cozulmusYol: string
+  try {
+    cozulmusYol = decodeURIComponent(yol)
+  } catch {
+    return { bulundu: false, qrKodu: null }
+  }
+  const eslesme = /^\/(?:musteri|müşteri)\/([^/]+)\/?$/.exec(cozulmusYol)
+  if (eslesme) return { bulundu: true, qrKodu: eslesme[1] }
+  if (/^\/(?:musteri|müşteri)\/?$/.test(cozulmusYol)) {
+    return { bulundu: true, qrKodu: null }
+  }
+  return { bulundu: false, qrKodu: null }
+}
+
 function useDebouncedSubmit() {
   const zamanlayici = useRef<number | null>(null)
   const istekSuruyor = useRef(false)
@@ -146,6 +162,7 @@ function useDebouncedSubmit() {
 
 function App() {
   const [yol, setYol] = useState(window.location.pathname)
+  const musteriRotasi = musteriRotasiniCoz(yol)
   const [kullanici, setKullanici] = useState<Kullanici | null>(null)
   const [roller, setRoller] = useState<Rol[]>([])
   const [aktifRol, setAktifRol] = useState<Rol | null>(null)
@@ -161,6 +178,12 @@ function App() {
   const [hata, setHata] = useState('')
   const [parolaGorunur, setParolaGorunur] = useState(false)
   const girisGonderimi = useDebouncedSubmit()
+
+  useEffect(() => {
+    document.title = musteriRotasi.bulundu
+      ? 'MartıVista | QR Menü'
+      : 'MartıVista | Personel Portalı'
+  }, [musteriRotasi.bulundu])
 
   const gezin = useCallback((yeniYol: string, degistir = false) => {
     if (window.location.pathname !== yeniYol) {
@@ -218,6 +241,7 @@ function App() {
   )
 
   useEffect(() => {
+    if (musteriRotasiniCoz(window.location.pathname).bulundu) return
     const tokenKaydi = sessionStorage.getItem('personelErisimTokeni')
     if (!tokenKaydi) return
     let iptal = false
@@ -258,6 +282,10 @@ function App() {
   useEffect(() => {
     const konumDegisti = () => {
       const mevcutYol = window.location.pathname
+      if (musteriRotasiniCoz(mevcutYol).bulundu) {
+        setYol(mevcutYol)
+        return
+      }
       const yetkiliYol = aktifRol && rolBilgileri[aktifRol.kod]?.yol
       if (yetkiliYol && !rolYoluIleUyumlu(aktifRol.kod, mevcutYol)) {
         window.history.replaceState(null, '', yetkiliYol)
@@ -342,6 +370,10 @@ function App() {
     setAktifRol(null)
     sessionStorage.removeItem('personelAktifRol')
     gezin('/rol-sec')
+  }
+
+  if (musteriRotasi.bulundu) {
+    return <MusteriArayuzu key={musteriRotasi.qrKodu ?? 'active'} qrKodu={musteriRotasi.qrKodu} />
   }
 
   if (oturumKontrolEdiliyor) {
@@ -769,6 +801,10 @@ function PersonelPaneli({
   const yonetimRolumu = yoneticiRolumu || mudurRolumu
   const hesapOnaylayabilir = rol.kod === 'YONETICI'
   const istekleriGorebilir = onayYetkiliRoller.has(rol.kod)
+  const personelMasaIstekleriYolu = `${bilgi.yol}/masa-istekleri`
+  const personelMasaIstekleriSayfasi =
+    ['GARSON', 'KASA'].includes(rol.kod)
+    && yol === personelMasaIstekleriYolu
   const yoneticiSayfasi = yoneticiRolumu
     ? yoneticiSayfalari.find((sayfa) => sayfa.yol === yol)
     : undefined
@@ -782,7 +818,9 @@ function PersonelPaneli({
     ? yoneticiSayfasi?.baslik ?? 'Yönetim özeti'
     : mudurRolumu
       ? mudurSayfasi?.baslik ?? 'Genel bakış'
-      : `${bilgi.baslik} istasyonu`
+      : personelMasaIstekleriSayfasi
+        ? 'Onay bekleyen masa istekleri'
+        : `${bilgi.baslik} istasyonu`
   const [ozet, setOzet] = useState<YonetimOzetleri | null>(null)
   const [ozetHatasi, setOzetHatasi] = useState('')
   const [yonetilenKullanicilar, setYonetilenKullanicilar] = useState<Kullanici[]>([])
@@ -1158,10 +1196,22 @@ function PersonelPaneli({
               <span>{sayfa.isaret}</span>{sayfa.baslik}
             </button>
           ))}
-          {!yonetimRolumu && istekleriGorebilir && (
+          {!yonetimRolumu
+            && istekleriGorebilir
+            && ['GARSON', 'KASA'].includes(rol.kod) && (
+            <button
+              className={`nav-item${personelMasaIstekleriSayfasi ? ' active' : ''}`}
+              type="button"
+              aria-current={personelMasaIstekleriSayfasi ? 'page' : undefined}
+              onClick={() => onNavigate(personelMasaIstekleriYolu)}
+            >
+              <span>⌂</span>Onay bekleyen masa istekleri
+            </button>
+          )}
+          {mudurRolumu && istekleriGorebilir && (
             <a className="nav-item" href="#masa-istekleri"><span>⌂</span>Masa açılışları</a>
           )}
-          {rol.kod === 'KASA' && (
+          {rol.kod === 'KASA' && !personelMasaIstekleriSayfasi && (
             <>
               <a className="nav-item" href="#genel-bakis"><span>◷</span>Hesap istekleri</a>
               <a className="nav-item" href="#kasa-masalar"><span>⌂</span>Açık masalar</a>
@@ -1504,6 +1554,7 @@ function PersonelPaneli({
           {istekleriGorebilir && (
             (yoneticiRolumu && yoneticiSayfasi?.sayfa === 'masa-istekleri')
             || (mudurRolumu && mudurSayfasi?.sayfa === 'genel-bakis')
+            || personelMasaIstekleriSayfasi
           ) && (
             <section className="requests-section" id="masa-istekleri">
               <div className="section-title-row">
@@ -1545,13 +1596,17 @@ function PersonelPaneli({
             </section>
           )}
 
-          {!yonetimRolumu && rol.kod === 'KASA' && (
+          {!yonetimRolumu
+            && rol.kod === 'KASA'
+            && !personelMasaIstekleriSayfasi && (
             <div id="kasa-masalar">
               <KasaOperasyonPaneli token={token} />
             </div>
           )}
 
-          {!yonetimRolumu && !['KASA'].includes(rol.kod) && (
+          {!yonetimRolumu
+            && !['KASA'].includes(rol.kod)
+            && !personelMasaIstekleriSayfasi && (
             <section className="station-coming-soon">
               <div className="coming-soon-icon">⌁</div>
               <div>

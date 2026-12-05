@@ -1,3 +1,4 @@
+import hashlib
 from decimal import Decimal
 from uuid import uuid4
 
@@ -13,6 +14,7 @@ from app.main import app
 from app.models import (
     Category,
     Kullanici,
+    MusteriOturumu,
     Order,
     OrderItem,
     Rol,
@@ -56,7 +58,7 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
                 numara=(uuid4().int % 2_000_000_000) + 10,
                 ad=f"QR Test Masası {uuid4().hex[:6]}",
                 kapasite=4,
-                aktif_mi=False,
+                aktif_mi=True,
             )
             kategori = Category(ad=f"QR Test Kategorisi {uuid4().hex[:6]}")
             session.add_all([garson, masa, kategori])
@@ -102,13 +104,28 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
                 )
                 assert kimliksiz_istekler.status_code == 401
 
-                kapali_masaya_giris = await client.post(
+                gecersiz_qr = await client.post(
+                    "/api/musteri/qr/gecersiz/oturum",
+                )
+                assert gecersiz_qr.status_code == 404
+
+                masa_numarasiyla_giris = await client.post(
+                    f"/api/musteri/qr/masa{masa.numara}/oturum",
+                )
+                assert masa_numarasiyla_giris.status_code == 404
+
+                uuid_ile_giris = await client.post(
                     f"/api/musteri/masalar/{masa.id}/oturum",
                 )
-                assert kapali_masaya_giris.status_code == 202
-                istek_id = kapali_masaya_giris.json()["istek_id"]
+                assert uuid_ile_giris.status_code == 404
+
+                qr_girisi = await client.post(
+                    f"/api/musteri/qr/{masa.qr_token}/oturum",
+                )
+                assert qr_girisi.status_code == 202
+                istek_id = qr_girisi.json()["istek_id"]
                 yinelenen_istek = await client.post(
-                    f"/api/musteri/masalar/{masa.id}/oturum",
+                    f"/api/musteri/qr/{masa.qr_token}/oturum",
                 )
                 assert yinelenen_istek.status_code == 202
                 assert yinelenen_istek.json()["istek_id"] == istek_id
@@ -128,8 +145,15 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
                 assert onay.status_code == 200
                 assert onay.json()["durum"] == "ONAYLANDI"
 
+                istek_durumu = await client.get(
+                    f"/api/musteri/masa-acilma-istekleri/{istek_id}",
+                )
+                assert istek_durumu.status_code == 200
+                assert istek_durumu.json()["durum"] == "ONAYLANDI"
+
                 giris = await client.post(
-                    f"/api/musteri/masalar/{masa.id}/oturum",
+                    f"/api/musteri/qr/{masa.qr_token}/oturum",
+                    params={"istek_id": istek_id},
                 )
                 assert giris.status_code == 201
                 musteri_anahtari = giris.json()["musteri_oturumu_anahtari"]
@@ -137,18 +161,40 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
                     "X-Musteri-Oturum": musteri_anahtari,
                 }
 
-                acik_masa = Table(
-                    numara=(uuid4().int % 2_000_000_000) + 10,
-                    ad=f"Açık Masa {uuid4().hex[:6]}",
-                    kapasite=2,
-                    aktif_mi=True,
+                musteri_oturumu = await session.scalar(
+                    select(MusteriOturumu).where(
+                        MusteriOturumu.oturum_anahtari_hash
+                        == hashlib.sha256(
+                            musteri_anahtari.encode("utf-8")
+                        ).hexdigest()
+                    )
                 )
-                session.add(acik_masa)
+                assert musteri_oturumu is not None
+                assert musteri_oturumu.personel_onayli_mi is True
+                musteri_oturumu.personel_onayli_mi = False
                 await session.flush()
-                acik_masa_girisi = await client.post(
-                    f"/api/musteri/masalar/{acik_masa.id}/oturum",
+                onaysiz_eski_oturum = await client.get(
+                    "/api/musteri/oturum",
+                    headers=musteri_basliklari,
                 )
-                assert acik_masa_girisi.status_code == 201
+                assert onaysiz_eski_oturum.status_code == 401
+                musteri_oturumu.personel_onayli_mi = True
+                await session.flush()
+
+                kullanilmis_onay = await client.post(
+                    f"/api/musteri/qr/{masa.qr_token}/oturum",
+                    params={"istek_id": istek_id},
+                )
+                assert kullanilmis_onay.status_code == 409
+                kullanilan_istek = await client.get(
+                    f"/api/musteri/masa-acilma-istekleri/{istek_id}",
+                )
+                assert kullanilan_istek.json()["durum"] == "OTURUM_ACILDI"
+                yeni_qr_istegi = await client.post(
+                    f"/api/musteri/qr/{masa.qr_token}/oturum",
+                )
+                assert yeni_qr_istegi.status_code == 202
+                assert yeni_qr_istegi.json()["istek_id"] != istek_id
 
                 menu = await client.get(
                     f"/api/musteri/kategoriler/{kategori.id}/urunler",

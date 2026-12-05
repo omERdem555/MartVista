@@ -19,6 +19,7 @@ from app.models import (
     MusteriOturumu,
     Order,
     SepetKalemSecenegi,
+    Table,
 )
 from app.models.enumlar import CartStatus
 from app.repositories.musteri import MusteriRepository
@@ -39,25 +40,57 @@ class MusteriService:
     def _anahtari_hashle(anahtar: str) -> str:
         return hashlib.sha256(anahtar.encode("utf-8")).hexdigest()
 
-    async def musteriyi_masa_oturumuna_al(
+    async def qr_kodundan_masa_oturumuna_al(
         self,
-        masa_id: UUID,
+        qr_token: str,
+        istek_id: Optional[UUID] = None,
     ) -> tuple[Optional[MasaAcilmaIstegi], Optional[dict[str, object]]]:
-        masa = await self.repository.masa_kilitle(masa_id)
+        masa = await self.repository.masa_qr_tokenuna_gore_getir(qr_token)
         if masa is None:
             raise AppException("Masa bulunamadı.", 404)
 
-        if not masa.aktif_mi:
-            istek = await self.repository.bekleyen_istegi_getir(masa_id)
-            if istek is None:
-                istek = MasaAcilmaIstegi(masa_id=masa_id)
-                await self.repository.ekle(istek)
-            return istek, None
+        if istek_id is not None:
+            istek = await self.repository.istek_getir(istek_id, kilitle=True)
+            if istek is None or istek.masa_id != masa.id:
+                raise AppException("Masa onay isteği bulunamadı.", 404)
+            if istek.durum == "BEKLIYOR":
+                return istek, None
+            if istek.durum != "ONAYLANDI":
+                raise AppException(
+                    "Bu masa onay isteği daha önce kullanılmış veya reddedilmiş.",
+                    409,
+                )
 
-        masa_oturumu = await self.repository.acik_masa_oturumu_getir(masa_id)
+            masa = await self.repository.masa_kilitle(masa.id)
+            if masa is None:
+                raise AppException("Masa bulunamadı.", 404)
+            if not masa.aktif_mi:
+                raise AppException(
+                    "Onaylanan masa henüz etkinleştirilmemiş.",
+                    409,
+                )
+            musteri_oturumu = await self._musteri_oturumu_olustur(masa)
+            istek.durum = "OTURUM_ACILDI"
+            await self.repository.ekle(istek)
+            return None, musteri_oturumu
+
+        masa = await self.repository.masa_kilitle(masa.id)
+        if masa is None:
+            raise AppException("Masa bulunamadı.", 404)
+        istek = await self.repository.bekleyen_istegi_getir(masa.id)
+        if istek is None:
+            istek = MasaAcilmaIstegi(masa_id=masa.id)
+            await self.repository.ekle(istek)
+        return istek, None
+
+    async def _musteri_oturumu_olustur(
+        self,
+        masa: Table,
+    ) -> dict[str, object]:
+        masa_oturumu = await self.repository.acik_masa_oturumu_getir(masa.id)
         if masa_oturumu is None:
             masa_oturumu = MasaOturumu(
-                masa_id=masa_id,
+                masa_id=masa.id,
                 durum="ACIK",
             )
             await self.repository.ekle(masa_oturumu)
@@ -67,6 +100,7 @@ class MusteriService:
             masa_oturum_id=masa_oturumu.id,
             oturum_anahtari_hash=self._anahtari_hashle(musteri_anahtari),
             durum="AKTIF",
+            personel_onayli_mi=True,
             son_kullanma_tarihi=(
                 datetime.now(timezone.utc) + timedelta(hours=12)
             ),
@@ -77,7 +111,7 @@ class MusteriService:
             durum=CartStatus.AKTIF,
         )
         await self.repository.ekle(sepet)
-        return None, {
+        return {
             "durum": "ERISIME_ACIK",
             "musteri_oturumu_anahtari": musteri_anahtari,
             "masa_id": masa.id,

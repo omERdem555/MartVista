@@ -44,7 +44,7 @@ class MasaAcilmaIstegi(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     __table_args__ = (
         CheckConstraint(
-            "durum IN ('BEKLIYOR', 'ONAYLANDI', 'REDDEDILDI')",
+            "durum IN ('BEKLIYOR', 'ONAYLANDI', 'REDDEDILDI', 'OTURUM_ACILDI')",
             name="ck_masa_acilma_istekleri_durum",
         ),
         Index(

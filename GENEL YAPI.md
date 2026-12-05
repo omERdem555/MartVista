@@ -261,8 +261,8 @@ oluşturulacak.
 ## Güncel uygulama durumu
 
 QR müşteri akışının backend API'leri ve veritabanı desteği korunmaktadır; ancak
-müşteri arayüzü şimdilik geliştirme kapsamından çıkarılmıştır. Öncelik
-`frontend/` altındaki personel portalıdır:
+`frontend/` altında müşteri arayüzü de bulunmaktadır. Müşteri ve personel
+arayüzleri birbirinden bağımsızdır:
 
 - Personel girişi `POST /api/kimlik/giris` ile doğrulanır; kullanıcı ve etkin
   roller `GET /api/kimlik/ben` üzerinden alınır.
@@ -289,19 +289,30 @@ müşteri arayüzü şimdilik geliştirme kapsamından çıkarılmıştır. Önc
 - Yönetici yönetim/master-data ekranlarına, Müdür operasyon paneline, Kasa ise
   hesap isteği ve tahsilat ekranına yönlendirilir. Garson ve Bar/Mutfak iş
   istasyonu operasyon ekranları henüz tamamlanmamıştır.
-- Müşteri QR arayüzü geliştirme kapsamı dışında kalmaya devam eder. Mevcut
-  müşteri API'sinde hesap isteme uç noktası vardır; istemci ekranı eklenmemiştir.
+- Her masanın QR bağlantısı tahmin edilemeyen bir belirteç taşır ve Yönetici
+  panelinde görüntülenir. `/musteri/masa1` veya masa UUID'siyle doğrudan müşteri
+  oturumu açılamaz.
+- QR taraması tek başına masaya erişim vermez; her tarama için personel onayı
+  gerekir. Onay isteği tek kullanımlıdır; QR bağlantısı yeni bir tarama için
+  yeniden kullanılabilir. Onaylandığında müşteri oturumu açılır.
+  Bekleyen istek Yönetici, Garson, Kasa veya Müdür panelinden onaylanabilir ya
+  da reddedilebilir.
+- Onaylı müşteri oturum anahtarı tarayıcı oturumunda saklanır, sunucuda yalnızca
+  özeti tutulur ve oturum 12 saat sonra sona erer. Önceki onaysız oturumlar
+  güncellemeyle geçersiz olur.
+- Müşteri arayüzü kategori/ürün görüntüleme, seçenek seçme, sepet yönetimi,
+  sipariş gönderme ve sipariş durumunu takip etme akışlarını mevcut müşteri
+  API'si üzerinden yürütür. Ödeme masada personel tarafından alınır.
 - API yazma işlemleri ve HTTP hata yanıtı dönen istekler kişi, seçili
   rol/istasyon, zaman, yöntem, yol ve sonuç koduyla kaydedilir. İstek gövdeleri,
   parola ve belirteçler günlüğe yazılmaz.
-- QR ve kayıt onayı veritabanı değişiklikleri sırasıyla `f84d19a3b762` ve
-  `a187c9e64d20` Alembic migration'larıyla uygulanmıştır. Kayıt/onay akışı
-  backend testleriyle; personel ekranı build/lint ve tarayıcı smoke testiyle
-  doğrulanmıştır.
+- QR, kayıt onayı ve güvenli QR belirteci veritabanı değişiklikleri sırasıyla
+  `f84d19a3b762`, `a187c9e64d20` ve `b46f7d2c19a8` Alembic migration'larıyla
+  uygulanır. Eski, onaysız müşteri oturumları bu güncellemeyle geçersiz olur.
 
 Yeni hesaplar başvuruyla oluşturulabilir; etkinleştirme ve yönetici rolü ataması
 yalnızca yönetici denetimindedir. Fiziksel masa QR görseli üretme/yazdırma
-arayüzü ile müşteri ekranı daha sonraki kapsamda ele alınacaktır.
+arayüzü daha sonraki kapsamda ele alınacaktır.
 ---
 
 # FAZ 9 — SEPET VE SİPARİŞ ÇEKİRDEĞİ

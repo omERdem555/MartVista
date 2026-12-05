@@ -49,6 +49,11 @@ interface Masa {
   aktif_mi: boolean
 }
 
+interface MasaQrBaglantisi {
+  masa_id: string
+  qr_token: string
+}
+
 interface Etkinlik {
   id: string
   kullanici_adi: string | null
@@ -74,6 +79,7 @@ export default function YoneticiYapilandirma({ token, page }: Props) {
   const [urunler, setUrunler] = useState<Urun[]>([])
   const [secenekler, setSecenekler] = useState<UrunSecenegi[]>([])
   const [masalar, setMasalar] = useState<Masa[]>([])
+  const [masaQrBaglantilari, setMasaQrBaglantilari] = useState<Record<string, string>>({})
   const [etkinlikler, setEtkinlikler] = useState<Etkinlik[]>([])
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState('')
@@ -94,7 +100,7 @@ export default function YoneticiYapilandirma({ token, page }: Props) {
 
   const verileriYukle = useCallback(async () => {
     try {
-      const [yeniKategoriler, yeniIstasyonlar, yeniUrunler, yeniSecenekler, yeniMasalar, yeniEtkinlikler, yeniRoller] =
+      const [yeniKategoriler, yeniIstasyonlar, yeniUrunler, yeniSecenekler, yeniMasalar, yeniEtkinlikler, yeniRoller, yeniQrBaglantilari] =
         await Promise.all([
           api<Kategori[]>('/yonetim/kategoriler?pasifleri_goster=true', {}, token),
           api<Istasyon[]>('/yonetim/hazirlama-istasyonlari?pasifleri_goster=true', {}, token),
@@ -103,6 +109,9 @@ export default function YoneticiYapilandirma({ token, page }: Props) {
           api<Masa[]>('/yonetim/masalar?pasifleri_goster=true', {}, token),
           api<Etkinlik[]>('/yonetim/etkinlikler', {}, token),
           api<Rol[]>('/yonetim/roller', {}, token),
+          page === 'masalar'
+            ? api<MasaQrBaglantisi[]>('/yonetim/masalar/qr-linkleri', {}, token)
+            : Promise.resolve([] as MasaQrBaglantisi[]),
         ])
       setKategoriler(yeniKategoriler)
       setIstasyonlar(yeniIstasyonlar)
@@ -110,6 +119,11 @@ export default function YoneticiYapilandirma({ token, page }: Props) {
       setUrunler(yeniUrunler)
       setSecenekler(yeniSecenekler)
       setMasalar(yeniMasalar)
+      const qrBaglantilari: Record<string, string> = {}
+      for (const qrBaglantisi of yeniQrBaglantilari) {
+        qrBaglantilari[qrBaglantisi.masa_id] = qrBaglantisi.qr_token
+      }
+      setMasaQrBaglantilari(qrBaglantilari)
       setEtkinlikler(yeniEtkinlikler)
       setHata('')
       return true
@@ -119,7 +133,7 @@ export default function YoneticiYapilandirma({ token, page }: Props) {
     } finally {
       setYukleniyor(false)
     }
-  }, [token])
+  }, [page, token])
 
   useEffect(() => {
     const timer = window.setTimeout(() => void verileriYukle(), 0)
@@ -191,6 +205,21 @@ export default function YoneticiYapilandirma({ token, page }: Props) {
     setMasaNumarasi('')
     setMasaAdi('')
     setMasaBolgesi('')
+  }
+
+  async function qrBaglantisiniKopyala(qrToken: string) {
+    const qrBaglantisi = `${window.location.origin}/musteri/${qrToken}`
+    try {
+      await navigator.clipboard.writeText(qrBaglantisi)
+      setHata('')
+      setMesaj('Masa QR bağlantısı kopyalandı.')
+    } catch (error) {
+      setHata(
+        error instanceof Error
+          ? `QR bağlantısı kopyalanamadı: ${error.message}`
+          : 'QR bağlantısı kopyalanamadı. Görünen bağlantıyı elle kopyalayın.',
+      )
+    }
   }
 
   async function urunGorseliYukle(urunId: string, dosya: File | undefined) {
@@ -438,6 +467,26 @@ export default function YoneticiYapilandirma({ token, page }: Props) {
           {masalar.map((masa) => (
             <details className="configuration-card" key={masa.id}>
               <summary>Masa {masa.numara} · {masa.ad}<span>{masa.aktif_mi ? 'Etkin' : 'Pasif'}</span></summary>
+              {masaQrBaglantilari[masa.id] && (
+              <>
+                <div className="configuration-row">
+                  <span>
+                    <strong>Masa QR bağlantısı</strong>
+                    <small>{window.location.origin}/musteri/{masaQrBaglantilari[masa.id]}</small>
+                  </span>
+                  <button
+                    className="outline-button"
+                    type="button"
+                    onClick={() => void qrBaglantisiniKopyala(masaQrBaglantilari[masa.id])}
+                  >
+                    Bağlantıyı kopyala
+                  </button>
+                </div>
+                <p className="approval-note">
+                  Bu gizli bağlantıyı QR koduna dönüştürün. Her tarama müşteri erişiminden önce personel onayı ister.
+                </p>
+              </>
+              )}
               <form className="configuration-form" onSubmit={(event) => {
                 event.preventDefault()
                 const form = new FormData(event.currentTarget)

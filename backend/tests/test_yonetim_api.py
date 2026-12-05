@@ -94,6 +94,11 @@ async def test_yonetim_crud_ve_rol_yetkileri() -> None:
                         headers=mudur_basliklari,
                     )
                     assert yanit.status_code == 200, yol
+                mudur_qr_baglantilari = await client.get(
+                    "/api/yonetim/masalar/qr-linkleri",
+                    headers=mudur_basliklari,
+                )
+                assert mudur_qr_baglantilari.status_code == 403
 
                 deneme_id = str(uuid4())
                 mudur_yazma_istekleri = (
@@ -325,6 +330,18 @@ async def test_yonetim_crud_ve_rol_yetkileri() -> None:
                 assert masa_cevabi.status_code == 201
                 assert masa_cevabi.json()["bolge"] == "Teras"
                 masa_id = masa_cevabi.json()["id"]
+                assert "qr_token" not in masa_cevabi.json()
+                masa_qr_baglantilari = await client.get(
+                    "/api/yonetim/masalar/qr-linkleri",
+                    headers=yonetici_basliklari,
+                )
+                assert masa_qr_baglantilari.status_code == 200
+                masa_qr = next(
+                    item
+                    for item in masa_qr_baglantilari.json()
+                    if item["masa_id"] == masa_id
+                )
+                assert len(masa_qr["qr_token"]) >= 32
                 masa_etkinlestir = await client.patch(
                     f"/api/yonetim/masalar/{masa_id}",
                     headers=yonetici_basliklari,

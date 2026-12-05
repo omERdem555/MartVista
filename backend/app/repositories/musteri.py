@@ -28,6 +28,18 @@ class MusteriRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
+    async def masa_qr_tokenuna_gore_getir(
+        self,
+        qr_token: str,
+    ) -> Optional[Table]:
+        sonuc = await self.session.execute(
+            select(Table).where(
+                Table.qr_token == qr_token,
+                Table.silinme_tarihi.is_(None),
+            )
+        )
+        return sonuc.scalar_one_or_none()
+
     async def masa_kilitle(self, masa_id: UUID) -> Optional[Table]:
         sonuc = await self.session.execute(
             select(Table)
@@ -202,6 +214,7 @@ class MusteriRepository:
             .where(
                 MusteriOturumu.oturum_anahtari_hash == anahtar_hashi,
                 MusteriOturumu.durum == "AKTIF",
+                MusteriOturumu.personel_onayli_mi.is_(True),
                 MusteriOturumu.son_kullanma_tarihi > simdi,
                 MasaOturumu.durum == "ACIK",
                 Table.aktif_mi.is_(True),

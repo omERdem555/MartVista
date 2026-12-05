@@ -46,7 +46,7 @@ class MusteriOturumuCevap(BaseModel):
 class MasaAcmaIstekDurumuCevap(BaseModel):
     id: UUID
     masa_id: UUID
-    durum: Literal["BEKLIYOR", "ONAYLANDI", "REDDEDILDI"]
+    durum: Literal["BEKLIYOR", "ONAYLANDI", "REDDEDILDI", "OTURUM_ACILDI"]
 
 
 class MasaAcmaIstekYonetimCevap(BaseModel):
@@ -55,7 +55,7 @@ class MasaAcmaIstekYonetimCevap(BaseModel):
     masa_numarasi: int
     masa_adi: str
     bolge: Optional[str]
-    durum: Literal["BEKLIYOR", "ONAYLANDI", "REDDEDILDI"]
+    durum: Literal["BEKLIYOR", "ONAYLANDI", "REDDEDILDI", "OTURUM_ACILDI"]
     olusturma_tarihi: datetime
 
 
