@@ -123,6 +123,7 @@ async def mevcut_musteri_oturumunu_getir(
         "masa_numarasi": masa.numara,
         "masa_adi": masa.ad,
         "sepet": service.sepet_cevabini_hazirla(baglam.sepet),
+        "hesap_istendi": await service.hesap_istegi_bekliyor(baglam),
     }
 
 

@@ -81,7 +81,13 @@ const mudurSayfalari = [
   { yol: '/yonetim/mudur', baslik: 'Genel bakış', isaret: '▦', sayfa: 'genel-bakis' },
   { yol: '/yonetim/mudur/siparisler', baslik: 'Sipariş akışı', isaret: '▣', sayfa: 'siparisler' },
   { yol: '/yonetim/mudur/tahsilat-raporu', baslik: 'Tahsilat raporu', isaret: '▥', sayfa: 'tahsilat-raporu' },
-  { yol: '/yonetim/mudur/etkinlikler', baslik: 'Operasyon günlükleri', isaret: '◷', sayfa: 'etkinlikler' },
+  { yol: '/yonetim/mudur/etkinlikler/masa-istekleri', baslik: 'Masa açılışları', isaret: '⌂', sayfa: 'masa-istekleri' },
+] as const
+
+const kasaSayfalari = [
+  { yol: '/personel/kasa', baslik: 'Genel bakış', isaret: '▦', sayfa: 'genel-bakis' },
+  { yol: '/personel/kasa/hesap-istekleri', baslik: 'Hesap istekleri', isaret: '◷', sayfa: 'hesap-istekleri' },
+  { yol: '/personel/kasa/kasa-masalar', baslik: 'Açık masalar', isaret: '⌂', sayfa: 'kasa-masalar' },
 ] as const
 
 type YoneticiYapilandirmaSayfasi =
@@ -805,6 +811,9 @@ function PersonelPaneli({
   const personelMasaIstekleriSayfasi =
     ['GARSON', 'KASA'].includes(rol.kod)
     && yol === personelMasaIstekleriYolu
+  const kasaSayfasi = rol.kod === 'KASA'
+    ? kasaSayfalari.find((sayfa) => sayfa.yol === yol)
+    : undefined
   const yoneticiSayfasi = yoneticiRolumu
     ? yoneticiSayfalari.find((sayfa) => sayfa.yol === yol)
     : undefined
@@ -820,7 +829,7 @@ function PersonelPaneli({
       ? mudurSayfasi?.baslik ?? 'Genel bakış'
       : personelMasaIstekleriSayfasi
         ? 'Onay bekleyen masa istekleri'
-        : `${bilgi.baslik} istasyonu`
+        : kasaSayfasi?.baslik ?? `${bilgi.baslik} istasyonu`
   const [ozet, setOzet] = useState<YonetimOzetleri | null>(null)
   const [ozetHatasi, setOzetHatasi] = useState('')
   const [yonetilenKullanicilar, setYonetilenKullanicilar] = useState<Kullanici[]>([])
@@ -846,8 +855,23 @@ function PersonelPaneli({
       onNavigate('/yonetim/admin', true)
     } else if (mudurRolumu && !mudurSayfasi) {
       onNavigate('/yonetim/mudur', true)
+    } else if (
+      rol.kod === 'KASA'
+      && !kasaSayfasi
+      && !personelMasaIstekleriSayfasi
+    ) {
+      onNavigate('/personel/kasa', true)
     }
-  }, [mudurRolumu, mudurSayfasi, onNavigate, yoneticiRolumu, yoneticiSayfasi])
+  }, [
+    kasaSayfasi,
+    mudurRolumu,
+    mudurSayfasi,
+    onNavigate,
+    personelMasaIstekleriSayfasi,
+    rol.kod,
+    yoneticiRolumu,
+    yoneticiSayfasi,
+  ])
 
   const istekleriYukle = useCallback(async () => {
     if (!istekleriGorebilir) return
@@ -1173,7 +1197,7 @@ function PersonelPaneli({
           <i>⌄</i>
         </div>
         <nav className="sidebar-nav" aria-label="Çalışma alanı">
-          {!yonetimRolumu && <a className="nav-item active" href="#genel-bakis"><span>▦</span>Genel bakış</a>}
+          {!yonetimRolumu && rol.kod !== 'KASA' && <a className="nav-item active" href="#genel-bakis"><span>▦</span>Genel bakış</a>}
           {yoneticiRolumu && yoneticiSayfalari.map((sayfa) => (
             <button
               className={`nav-item${yol === sayfa.yol ? ' active' : ''}`}
@@ -1196,6 +1220,17 @@ function PersonelPaneli({
               <span>{sayfa.isaret}</span>{sayfa.baslik}
             </button>
           ))}
+          {rol.kod === 'KASA' && kasaSayfalari.map((sayfa) => (
+            <button
+              className={`nav-item${yol === sayfa.yol ? ' active' : ''}`}
+              type="button"
+              key={sayfa.yol}
+              aria-current={yol === sayfa.yol ? 'page' : undefined}
+              onClick={() => onNavigate(sayfa.yol)}
+            >
+              <span>{sayfa.isaret}</span>{sayfa.baslik}
+            </button>
+          ))}
           {!yonetimRolumu
             && istekleriGorebilir
             && ['GARSON', 'KASA'].includes(rol.kod) && (
@@ -1207,15 +1242,6 @@ function PersonelPaneli({
             >
               <span>⌂</span>Onay bekleyen masa istekleri
             </button>
-          )}
-          {mudurRolumu && istekleriGorebilir && (
-            <a className="nav-item" href="#masa-istekleri"><span>⌂</span>Masa açılışları</a>
-          )}
-          {rol.kod === 'KASA' && !personelMasaIstekleriSayfasi && (
-            <>
-              <a className="nav-item" href="#genel-bakis"><span>◷</span>Hesap istekleri</a>
-              <a className="nav-item" href="#kasa-masalar"><span>⌂</span>Açık masalar</a>
-            </>
           )}
         </nav>
         <div className="sidebar-bottom">
@@ -1305,7 +1331,9 @@ function PersonelPaneli({
                 </section>
               )}
 
-              {mudurRolumu && mudurSayfasi && (
+              {mudurRolumu
+                && mudurSayfasi
+                && mudurSayfasi.sayfa !== 'masa-istekleri' && (
                 <MudurOperasyonPaneli token={token} page={mudurSayfasi.sayfa} />
               )}
 
@@ -1553,7 +1581,7 @@ function PersonelPaneli({
 
           {istekleriGorebilir && (
             (yoneticiRolumu && yoneticiSayfasi?.sayfa === 'masa-istekleri')
-            || (mudurRolumu && mudurSayfasi?.sayfa === 'genel-bakis')
+            || (mudurRolumu && mudurSayfasi?.sayfa === 'masa-istekleri')
             || personelMasaIstekleriSayfasi
           ) && (
             <section className="requests-section" id="masa-istekleri">
@@ -1596,12 +1624,10 @@ function PersonelPaneli({
             </section>
           )}
 
-          {!yonetimRolumu
-            && rol.kod === 'KASA'
+          {rol.kod === 'KASA'
+            && kasaSayfasi
             && !personelMasaIstekleriSayfasi && (
-            <div id="kasa-masalar">
-              <KasaOperasyonPaneli token={token} />
-            </div>
+            <KasaOperasyonPaneli token={token} page={kasaSayfasi.sayfa} />
           )}
 
           {!yonetimRolumu

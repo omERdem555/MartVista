@@ -26,7 +26,6 @@ class Sepet(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     musteri_oturum_id: Mapped[UUID] = mapped_column(
         ForeignKey("musteri_oturumlari.id"),
         nullable=False,
-        unique=True,
     )
     durum: Mapped[SepetDurumu] = mapped_column(
         String(20),
@@ -47,6 +46,12 @@ class Sepet(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     __table_args__ = (
         CheckConstraint("durum IN ('AKTIF', 'GONDERILDI', 'TERKEDILDI')"),
+        Index(
+            "uq_aktif_sepet_musteri_oturumu",
+            "musteri_oturum_id",
+            unique=True,
+            postgresql_where=(durum == "AKTIF"),
+        ),
     )
 
 

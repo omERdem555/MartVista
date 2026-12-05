@@ -49,6 +49,36 @@
   letter-spacing: 1.5px;
 }
 
+.customer-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.customer-account-request {
+  border: 1px solid #d6e0d0;
+  border-radius: 7px;
+  padding: 9px 12px;
+  background: #fff;
+  color: #4c6945;
+  cursor: pointer;
+  font: 600 10px 'DM Sans', 'Segoe UI', sans-serif;
+  white-space: nowrap;
+}
+
+.customer-account-request:hover:not(:disabled) {
+  background: #edf3e9;
+}
+
+.customer-account-request:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.customer-account-request.requested {
+  background: #edf3e9;
+}
+
 .customer-table-chip {
   display: flex;
   align-items: center;
@@ -1141,6 +1171,15 @@
     width: 32px;
     height: 32px;
     font-size: 17px;
+  }
+
+  .customer-header-actions {
+    gap: 5px;
+  }
+
+  .customer-account-request {
+    padding: 8px 7px;
+    font-size: 8px;
   }
 
   .customer-table-chip {

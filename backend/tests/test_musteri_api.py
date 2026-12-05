@@ -44,8 +44,12 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
             garson_rolu = await session.scalar(
                 select(Rol).where(Rol.kod == "GARSON")
             )
+            kasa_rolu = await session.scalar(
+                select(Rol).where(Rol.kod == "KASA")
+            )
             station = await get_test_station(session)
             assert garson_rolu is not None
+            assert kasa_rolu is not None
             assert station is not None
 
             garson = Kullanici(
@@ -54,6 +58,12 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
                 parola_hash="kullanilmaz",
                 roller=[garson_rolu],
             )
+            kasiyer = Kullanici(
+                kullanici_adi=f"qr-kasa-test-{uuid4().hex[:12]}",
+                ad_soyad="QR Kasa Akış Testi",
+                parola_hash="kullanilmaz",
+                roller=[kasa_rolu],
+            )
             masa = Table(
                 numara=(uuid4().int % 2_000_000_000) + 10,
                 ad=f"QR Test Masası {uuid4().hex[:6]}",
@@ -61,7 +71,7 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
                 aktif_mi=True,
             )
             kategori = Category(ad=f"QR Test Kategorisi {uuid4().hex[:6]}")
-            session.add_all([garson, masa, kategori])
+            session.add_all([garson, kasiyer, masa, kategori])
             await session.flush()
 
             urun = Product(
@@ -92,6 +102,11 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
             garson_basliklari = {
                 "Authorization": (
                     f"Bearer {erisim_tokeni_olustur(garson.id)[0]}"
+                )
+            }
+            kasa_basliklari = {
+                "Authorization": (
+                    f"Bearer {erisim_tokeni_olustur(kasiyer.id)[0]}"
                 )
             }
 
@@ -135,7 +150,10 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
                     headers=garson_basliklari,
                 )
                 assert bekleyenler.status_code == 200
-                assert bekleyenler.json()[0]["id"] == istek_id
+                assert any(
+                    bekleyen["id"] == istek_id
+                    for bekleyen in bekleyenler.json()
+                )
 
                 onay = await client.post(
                     f"/api/yonetim/masa-acilma-istekleri/{istek_id}/karar",
@@ -180,6 +198,12 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
                 assert onaysiz_eski_oturum.status_code == 401
                 musteri_oturumu.personel_onayli_mi = True
                 await session.flush()
+                acik_musteri_oturumu = await client.get(
+                    "/api/musteri/oturum",
+                    headers=musteri_basliklari,
+                )
+                assert acik_musteri_oturumu.status_code == 200
+                assert acik_musteri_oturumu.json()["hesap_istendi"] is False
 
                 kullanilmis_onay = await client.post(
                     f"/api/musteri/qr/{masa.qr_token}/oturum",
@@ -213,6 +237,7 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
                 )
                 assert sepete_ekle.status_code == 201
                 assert Decimal(sepete_ekle.json()["toplam"]) == Decimal("29.00")
+                ilk_sepet_id = sepete_ekle.json()["sepet_id"]
 
                 siparis_cevabi = await client.post(
                     "/api/musteri/sepet/odeme",
@@ -221,15 +246,156 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
                 assert siparis_cevabi.status_code == 201
                 siparis_id = siparis_cevabi.json()["id"]
 
+                sonraki_sepet_kalemi = await client.post(
+                    "/api/musteri/sepet/kalemleri",
+                    headers=musteri_basliklari,
+                    json={"urun_id": str(urun.id), "adet": 1},
+                )
+                assert sonraki_sepet_kalemi.status_code == 201
+                assert sonraki_sepet_kalemi.json()["durum"] == "AKTIF"
+                assert sonraki_sepet_kalemi.json()["sepet_id"] != ilk_sepet_id
+                assert len(sonraki_sepet_kalemi.json()["kalemler"]) == 1
+
+                ikinci_siparis_cevabi = await client.post(
+                    "/api/musteri/sepet/odeme",
+                    headers=musteri_basliklari,
+                )
+                assert ikinci_siparis_cevabi.status_code == 201
+                ikinci_sepet_kalemi = await client.post(
+                    "/api/musteri/sepet/kalemleri",
+                    headers=musteri_basliklari,
+                    json={"urun_id": str(urun.id), "adet": 1},
+                )
+                assert ikinci_sepet_kalemi.status_code == 201
+                assert (
+                    ikinci_sepet_kalemi.json()["sepet_id"]
+                    != sonraki_sepet_kalemi.json()["sepet_id"]
+                )
+
                 takip = await client.get(
                     "/api/musteri/siparisler",
                     headers=musteri_basliklari,
                 )
                 assert takip.status_code == 200
-                assert takip.json()[0]["id"] == siparis_id
+                ilk_siparis_takibi = next(
+                    siparis
+                    for siparis in takip.json()
+                    if siparis["id"] == siparis_id
+                )
                 assert (
-                    takip.json()[0]["kalemler"][0]["secenekler"][0]["ad"]
+                    ilk_siparis_takibi["kalemler"][0]["secenekler"][0]["ad"]
                     == "Ekstra"
+                )
+
+                hesap_istegi = await client.post(
+                    "/api/musteri/hesap-istegi",
+                    headers=musteri_basliklari,
+                )
+                assert hesap_istegi.status_code == 201
+                yinelenen_hesap_istegi = await client.post(
+                    "/api/musteri/hesap-istegi",
+                    headers=musteri_basliklari,
+                )
+                assert yinelenen_hesap_istegi.status_code == 201
+                assert (
+                    yinelenen_hesap_istegi.json()["id"]
+                    == hesap_istegi.json()["id"]
+                )
+                musteri_oturumundaki_istek = await client.get(
+                    "/api/musteri/oturum",
+                    headers=musteri_basliklari,
+                )
+                assert musteri_oturumundaki_istek.json()["hesap_istendi"] is True
+
+                kasa_hesap_istekleri = await client.get(
+                    "/api/kasa/hesap-istekleri",
+                    headers=kasa_basliklari,
+                )
+                assert kasa_hesap_istekleri.status_code == 200
+                kasadaki_istek = next(
+                    (
+                        istek
+                        for istek in kasa_hesap_istekleri.json()
+                        if istek["id"] == hesap_istegi.json()["id"]
+                    ),
+                    None,
+                )
+                assert kasadaki_istek is not None
+
+                tahsilat = await client.post(
+                    (
+                        "/api/kasa/oturumlar/"
+                        f"{kasadaki_istek['masa_oturumu_id']}/tahsilatlar"
+                    ),
+                    headers=kasa_basliklari,
+                    json={
+                        "tutar": "1.00",
+                        "yontem": "NAKIT",
+                        "hesap_istegi_id": hesap_istegi.json()["id"],
+                    },
+                )
+                assert tahsilat.status_code == 201
+                assert Decimal(tahsilat.json()["tutar"]) == Decimal("1.00")
+                assert tahsilat.json()["masa_kapandi"] is False
+
+                kasa_hesap_istekleri = await client.get(
+                    "/api/kasa/hesap-istekleri",
+                    headers=kasa_basliklari,
+                )
+                assert any(
+                    istek["id"] == hesap_istegi.json()["id"]
+                    for istek in kasa_hesap_istekleri.json()
+                )
+                musteri_oturumu_ara_tahsilat = await client.get(
+                    "/api/musteri/oturum",
+                    headers=musteri_basliklari,
+                )
+                assert (
+                    musteri_oturumu_ara_tahsilat.json()["hesap_istendi"]
+                    is True
+                )
+                yinelenen_istek_ara_tahsilat = await client.post(
+                    "/api/musteri/hesap-istegi",
+                    headers=musteri_basliklari,
+                )
+                assert yinelenen_istek_ara_tahsilat.status_code == 201
+                assert (
+                    yinelenen_istek_ara_tahsilat.json()["id"]
+                    == hesap_istegi.json()["id"]
+                )
+
+                acik_masalar = await client.get(
+                    "/api/kasa/masalar",
+                    headers=kasa_basliklari,
+                )
+                kalan_masa = next(
+                    masa_acik
+                    for masa_acik in acik_masalar.json()
+                    if masa_acik["masa_oturumu_id"]
+                    == kasadaki_istek["masa_oturumu_id"]
+                )
+                kart_tahsilati = await client.post(
+                    (
+                        "/api/kasa/oturumlar/"
+                        f"{kasadaki_istek['masa_oturumu_id']}/tahsilatlar"
+                    ),
+                    headers=kasa_basliklari,
+                    json={
+                        "tutar": kalan_masa["kalan_tutar"],
+                        "yontem": "KART",
+                        "hesap_istegi_id": hesap_istegi.json()["id"],
+                    },
+                )
+                assert kart_tahsilati.status_code == 201
+                assert kart_tahsilati.json()["masa_kapandi"] is True
+                assert Decimal(kart_tahsilati.json()["kalan_tutar"]) == Decimal("0")
+                tamamlanan_istekler = await client.get(
+                    "/api/kasa/hesap-istekleri",
+                    headers=kasa_basliklari,
+                )
+                assert not any(
+                    istek["id"] == hesap_istegi.json()["id"]
+                    for istek in tamamlanan_istekler.json()
                 )
 
                 yetkisiz_eski_odeme = await client.post(

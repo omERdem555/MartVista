@@ -140,6 +140,7 @@
 .summary-section, .requests-section { margin-top: 28px; }
 .summary-subsection { margin-top: 27px; }
 .summary-grid-single { grid-template-columns: minmax(0, 1fr); }
+.summary-grid-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .summary-grid-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .section-title-row { display: flex; justify-content: space-between; align-items: end; gap: 15px; margin-bottom: 13px; }
 .section-title-row .eyebrow { margin-bottom: 6px; }

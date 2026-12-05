@@ -20,6 +20,7 @@ from app.models import (
     Table,
     UrunSecenegi,
 )
+from app.models.enumlar import CartStatus
 
 ModelT = TypeVar("ModelT", bound=DeclarativeBase)
 
@@ -223,6 +224,24 @@ class MusteriRepository:
         )
         return sonuc.scalar_one_or_none()
 
+    async def musteri_oturumunu_kilitle(
+        self,
+        musteri_oturum_id: UUID,
+        simdi: datetime,
+    ) -> Optional[MusteriOturumu]:
+        sonuc = await self.session.execute(
+            select(MusteriOturumu)
+            .where(
+                MusteriOturumu.id == musteri_oturum_id,
+                MusteriOturumu.durum == "AKTIF",
+                MusteriOturumu.personel_onayli_mi.is_(True),
+                MusteriOturumu.son_kullanma_tarihi > simdi,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return sonuc.scalar_one_or_none()
+
     async def sepeti_getir(
         self,
         musteri_oturum_id: UUID,
@@ -235,7 +254,10 @@ class MusteriRepository:
                     CartItem.secenekler
                 ),
             )
-            .where(Cart.musteri_oturum_id == musteri_oturum_id)
+            .where(
+                Cart.musteri_oturum_id == musteri_oturum_id,
+                Cart.durum == CartStatus.AKTIF,
+            )
             .execution_options(populate_existing=True)
         )
         return sonuc.scalar_one_or_none()

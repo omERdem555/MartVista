@@ -223,7 +223,22 @@ class MusteriService:
             )
         sepet = await self.repository.sepeti_getir(oturum.id)
         if sepet is None:
-            raise AppException("Müşteri sepeti bulunamadı.", 404)
+            kilitli_oturum = await self.repository.musteri_oturumunu_kilitle(
+                oturum.id,
+                datetime.now(timezone.utc),
+            )
+            if kilitli_oturum is None:
+                raise AppException(
+                    "Müşteri oturumu geçersiz, kapalı veya süresi dolmuş.",
+                    401,
+                )
+            sepet = await self.repository.sepeti_getir(oturum.id)
+            if sepet is None:
+                sepet = Cart(
+                    musteri_oturum_id=oturum.id,
+                    durum=CartStatus.AKTIF,
+                )
+                await self.repository.ekle(sepet)
         return MusteriBaglami(oturum=oturum, sepet=sepet)
 
     @staticmethod
@@ -402,7 +417,7 @@ class MusteriService:
         bekleyen_sonucu = await self.session.execute(
             select(HesapIstegi)
             .where(
-                HesapIstegi.masa_oturumu_id == masa_oturumu.id,
+                HesapIstegi.masa_oturum_id == masa_oturumu.id,
                 HesapIstegi.durum == "ISTENDI",
             )
             .with_for_update()
@@ -412,13 +427,25 @@ class MusteriService:
             return hesap_istegi
 
         hesap_istegi = HesapIstegi(
-            masa_oturumu_id=masa_oturumu.id,
+            masa_oturum_id=masa_oturumu.id,
             talep_eden_musteri_oturum_id=baglam.oturum.id,
             durum="ISTENDI",
         )
         self.session.add(hesap_istegi)
         await self.session.flush()
         return hesap_istegi
+
+    async def hesap_istegi_bekliyor(
+        self,
+        baglam: MusteriBaglami,
+    ) -> bool:
+        istek_id = await self.session.scalar(
+            select(HesapIstegi.id).where(
+                HesapIstegi.masa_oturum_id == baglam.oturum.masa_oturum_id,
+                HesapIstegi.durum == "ISTENDI",
+            )
+        )
+        return istek_id is not None
 
     @staticmethod
     def _sepeti_duzenlemeye_acik_dogrula(sepet: Cart) -> None:

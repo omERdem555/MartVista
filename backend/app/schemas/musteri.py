@@ -108,6 +108,7 @@ class MusteriOturumBilgisiCevap(BaseModel):
     masa_numarasi: int
     masa_adi: str
     sepet: SepetCevap
+    hesap_istendi: bool
 
 
 class HesapIstegiCevap(BaseModel):

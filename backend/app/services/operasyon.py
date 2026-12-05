@@ -11,6 +11,7 @@ from app.core.exceptions import AppException
 from app.models import (
     HesapIstegi,
     Kullanici,
+    Masa,
     MasaOturumu,
     MusteriOturumu,
     Odeme,
@@ -165,7 +166,7 @@ class OperasyonService:
 
     async def hesap_isteklerini_listele(self) -> list[dict[str, object]]:
         sonuc = await self.session.execute(
-            select(HesapIstegi, MasaOturumu, MasaOturumu.masa)
+            select(HesapIstegi, MasaOturumu, Masa)
             .join(
                 MasaOturumu,
                 HesapIstegi.masa_oturum_id == MasaOturumu.id,
@@ -214,7 +215,7 @@ class OperasyonService:
                 select(HesapIstegi)
                 .where(
                     HesapIstegi.id == hesap_istegi_id,
-                    HesapIstegi.masa_oturumu_id == masa_oturumu_id,
+                    HesapIstegi.masa_oturum_id == masa_oturumu_id,
                     HesapIstegi.durum == "ISTENDI",
                 )
                 .with_for_update()
@@ -249,7 +250,7 @@ class OperasyonService:
             raise AppException("Tahsil edilecek bakiye bulunmuyor.", 409)
 
         odeme = Odeme(
-            masa_oturumu_id=masa_oturumu_id,
+            masa_oturum_id=masa_oturumu_id,
             tahsil_eden_kullanici_id=kullanici_id,
             yontem=yontem,
             tutar=tutar,
@@ -259,19 +260,19 @@ class OperasyonService:
         kalan_tutar -= tutar
 
         masa_kapandi = kalan_tutar == _SIFIR
-        islenen_istekler = await self.session.execute(
-            select(HesapIstegi)
-            .where(
-                HesapIstegi.masa_oturumu_id == masa_oturumu_id,
-                HesapIstegi.durum == "ISTENDI",
-            )
-            .with_for_update()
-        )
-        for islenen_istek in islenen_istekler.scalars():
-            islenen_istek.durum = "ISLENDI"
-            islenen_istek.isleme_tarihi = datetime.now(timezone.utc)
-            islenen_istek.isleyen_kullanici_id = kullanici_id
         if masa_kapandi:
+            islenen_istekler = await self.session.execute(
+                select(HesapIstegi)
+                .where(
+                    HesapIstegi.masa_oturum_id == masa_oturumu_id,
+                    HesapIstegi.durum == "ISTENDI",
+                )
+                .with_for_update()
+            )
+            for islenen_istek in islenen_istekler.scalars():
+                islenen_istek.durum = "ISLENDI"
+                islenen_istek.isleme_tarihi = datetime.now(timezone.utc)
+                islenen_istek.isleyen_kullanici_id = kullanici_id
             oturum.durum = "KAPALI"
             oturum.kapanis_tarihi = datetime.now(timezone.utc)
             musteri_oturumlari = await self.session.execute(
@@ -312,7 +313,7 @@ class OperasyonService:
         )
         siparisler: dict[UUID, list[Order]] = {}
         for siparis in sonuc.scalars().all():
-            siparisler.setdefault(siparis.masa_oturumu_id, []).append(siparis)
+            siparisler.setdefault(siparis.masa_oturum_id, []).append(siparis)
         return siparisler
 
     async def _tahsilat_toplamlarini_getir(
@@ -323,14 +324,14 @@ class OperasyonService:
             return {}
         sonuc = await self.session.execute(
             select(
-                Odeme.masa_oturumu_id,
+                Odeme.masa_oturum_id,
                 func.sum(Odeme.tutar),
             )
             .where(
-                Odeme.masa_oturumu_id.in_(oturum_idleri),
+                Odeme.masa_oturum_id.in_(oturum_idleri),
                 Odeme.durum == "TAMAMLANDI",
             )
-            .group_by(Odeme.masa_oturumu_id)
+            .group_by(Odeme.masa_oturum_id)
         )
         return {oturum_id: toplam for oturum_id, toplam in sonuc}
 

@@ -49,6 +49,7 @@ interface OturumBilgisi {
   masa_numarasi: number
   masa_adi: string
   sepet: Sepet
+  hesap_istendi: boolean
 }
 
 interface AcikMasaOturumu {
@@ -144,6 +145,8 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
   const [islemdekiUrun, setIslemdekiUrun] = useState(false)
   const [islemdekiKalem, setIslemdekiKalem] = useState<string | null>(null)
   const [siparisGonderiliyor, setSiparisGonderiliyor] = useState(false)
+  const [hesapIstegiGonderiliyor, setHesapIstegiGonderiliyor] = useState(false)
+  const [hesapIstendi, setHesapIstendi] = useState(false)
 
   const sepetAdedi = sepet?.durum === 'AKTIF'
     ? sepet.kalemler.reduce((toplam, kalem) => toplam + kalem.adet, 0)
@@ -159,6 +162,7 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
     setMusteriAnahtari(anahtar)
     setOturum(yeniOturum)
     setSepet(yeniOturum.sepet)
+    setHesapIstendi(yeniOturum.hesap_istendi)
     setKategoriler(yeniKategoriler)
     setUrunler([])
     setUrunlerYukleniyor(yeniKategoriler.length > 0)
@@ -422,6 +426,25 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
     }
   }
 
+  async function hesapIste() {
+    if (!musteriAnahtari || hesapIstegiGonderiliyor || hesapIstendi) return
+    setHata('')
+    setBilgi('')
+    setHesapIstegiGonderiliyor(true)
+    try {
+      await api('/musteri/hesap-istegi', {
+        method: 'POST',
+        headers: musteriBasliklari(musteriAnahtari),
+      })
+      setHesapIstendi(true)
+      setBilgi('Hesap isteğiniz kasaya iletildi. Kasiyer ödeme için yardımcı olacak.')
+    } catch (error) {
+      setHata(error instanceof Error ? error.message : 'Hesap isteği iletilemedi.')
+    } finally {
+      setHesapIstegiGonderiliyor(false)
+    }
+  }
+
   async function sepeteGit() {
     setGorunum('sepet')
     setBilgi('')
@@ -499,10 +522,26 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
     <main className="customer-shell">
       <header className="customer-header">
         <CustomerBrand />
-        <div className="customer-table-chip">
-          <span>⌂</span>
-          <div><small>Masadasınız</small><strong>{oturum.masa_numarasi} · {oturum.masa_adi}</strong></div>
-          <i className="customer-online-dot" />
+        <div className="customer-header-actions">
+          <button
+            className={`customer-account-request${hesapIstendi ? ' requested' : ''}`}
+            type="button"
+            onClick={() => void hesapIste()}
+            disabled={hesapIstegiGonderiliyor || hesapIstendi}
+            aria-busy={hesapIstegiGonderiliyor}
+            aria-label="Kasiyerden hesap iste"
+          >
+            {hesapIstegiGonderiliyor
+              ? 'İletiliyor…'
+              : hesapIstendi
+                ? 'İstek iletildi'
+                : 'Hesap iste'}
+          </button>
+          <div className="customer-table-chip">
+            <span>⌂</span>
+            <div><small>Masadasınız</small><strong>{oturum.masa_numarasi} · {oturum.masa_adi}</strong></div>
+            <i className="customer-online-dot" />
+          </div>
         </div>
       </header>
 

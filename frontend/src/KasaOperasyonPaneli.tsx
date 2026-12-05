@@ -21,12 +21,13 @@ interface HesapIstegi {
 
 interface Props {
   token: string
+  page: 'genel-bakis' | 'hesap-istekleri' | 'kasa-masalar'
 }
 
 const para = (deger: string) =>
   `${Number(deger).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`
 
-export default function KasaOperasyonPaneli({ token }: Props) {
+export default function KasaOperasyonPaneli({ token, page }: Props) {
   const [masalar, setMasalar] = useState<Masa[]>([])
   const [hesapIstekleri, setHesapIstekleri] = useState<HesapIstegi[]>([])
   const [tutarlar, setTutarlar] = useState<Record<string, string>>({})
@@ -78,6 +79,11 @@ export default function KasaOperasyonPaneli({ token }: Props) {
           hesap_istegi_id: hesapIstegiId,
         }),
       }, token)
+      setTutarlar((values) => {
+        const sonrakiTutarlar = { ...values }
+        delete sonrakiTutarlar[masa.masa_oturumu_id]
+        return sonrakiTutarlar
+      })
       setMesaj(`Masa ${masa.masa_numarasi} için tahsilat kaydedildi.`)
       await verileriYukle()
     } catch (error) {
@@ -96,6 +102,28 @@ export default function KasaOperasyonPaneli({ token }: Props) {
       {hata && <div className="inline-alert" role="alert">{hata}</div>}
       {mesaj && <div className="management-success" role="status">{mesaj}</div>}
 
+      {page === 'genel-bakis' && (
+        <section className="requests-section">
+          <div className="section-title-row">
+            <div><p className="eyebrow">KASA</p><h2>Kasa özeti</h2></div>
+            <span className="live-badge"><i /> Canlı</span>
+          </div>
+          <div className="summary-grid summary-grid-two">
+            <article className="summary-card">
+              <span className="summary-icon">◷</span>
+              <span className="summary-label">Bekleyen hesap istekleri</span>
+              <strong className="summary-value">{hesapIstekleri.length}</strong>
+            </article>
+            <article className="summary-card">
+              <span className="summary-icon">⌂</span>
+              <span className="summary-label">Açık masalar</span>
+              <strong className="summary-value">{masalar.length}</strong>
+            </article>
+          </div>
+        </section>
+      )}
+
+      {page === 'hesap-istekleri' && (
       <section className="requests-section">
         <div className="section-title-row">
           <div><p className="eyebrow">MÜŞTERİ TALEPLERİ</p><h2>Hesap istekleri</h2></div>
@@ -144,7 +172,9 @@ export default function KasaOperasyonPaneli({ token }: Props) {
           <div className="empty-panel"><span>✓</span><strong>Bekleyen hesap isteği yok</strong></div>
         )}
       </section>
+      )}
 
+      {page === 'kasa-masalar' && (
       <section className="requests-section">
         <div className="section-title-row">
           <div><p className="eyebrow">FİZİKSEL TAHSİLAT</p><h2>Açık masadan doğrudan tahsilat</h2></div>
@@ -191,6 +221,7 @@ export default function KasaOperasyonPaneli({ token }: Props) {
         )}
         <p className="approval-note">Tahsilat kaydı, fiziksel ödeme alındıktan sonra oluşturulmalıdır. Sistem harici ödeme sağlayıcısına bağlanmaz.</p>
       </section>
+      )}
     </div>
   )
 }
