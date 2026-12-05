@@ -41,7 +41,7 @@ class SiparisService:
 
         musteri_oturumu = cart.musteri_oturumu
         masa_oturumu = await self.cart_repository.masa_oturumunu_kilitle(
-            musteri_oturumu.masa_oturumu_id,
+            musteri_oturumu.masa_oturum_id,
         )
         musteri_oturumu = (
             await self.cart_repository.musteri_oturumunu_kilitle(

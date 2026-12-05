@@ -83,7 +83,7 @@
 .loading-mark { width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #cbd9c3; border-radius: 50%; color: #597653; font: 25px 'Playfair Display', Georgia, serif; }
 
 .staff-shell { min-height: 100vh; display: grid; grid-template-columns: 244px minmax(0, 1fr); background: #f6f7f4; color: #29362c; }
-.sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 25px 16px 14px; background: #1d3129; color: #f4f6f0; }
+.sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; overflow-y: auto; padding: 25px 16px 14px; background: #1d3129; color: #f4f6f0; }
 .sidebar-brand { gap: 10px; padding: 0 7px 27px; font-size: 14px; }
 .sidebar-brand .brand-symbol { width: 34px; height: 34px; font-size: 18px; }
 .sidebar-brand > span:last-child { display: flex; flex-direction: column; gap: 3px; }
@@ -96,7 +96,7 @@
 .sidebar-current strong { color: #f0f4ed; font-size: 11px; }
 .sidebar-current i { color: #9aad9e; font-style: normal; font-size: 14px; }
 .sidebar-nav { display: grid; gap: 4px; margin-top: 21px; }
-.nav-item { display: flex; align-items: center; gap: 11px; border-radius: 6px; padding: 10px 11px; color: #aebcb1; text-decoration: none; font-size: 11px; }
+.nav-item { display: flex; align-items: center; gap: 11px; border: 0; border-radius: 6px; padding: 10px 11px; background: transparent; color: #aebcb1; text-align: left; text-decoration: none; font: inherit; font-size: 11px; cursor: pointer; }
 .nav-item span { width: 17px; color: #97ab98; text-align: center; font-size: 14px; }
 .nav-item:hover, .nav-item.active { background: #ffffff12; color: #f3f5ef; }
 .nav-item.active span { color: #c3d4b8; }
@@ -138,6 +138,9 @@
 .banner-mark::before { content: ''; position: absolute; inset: 7px; border: 1px dashed #b8c9af; border-radius: 50%; }
 .banner-mark i { position: absolute; top: 5px; right: 9px; color: #a99465; font-style: normal; }
 .summary-section, .requests-section { margin-top: 28px; }
+.summary-subsection { margin-top: 27px; }
+.summary-grid-single { grid-template-columns: minmax(0, 1fr); }
+.summary-grid-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .section-title-row { display: flex; justify-content: space-between; align-items: end; gap: 15px; margin-bottom: 13px; }
 .section-title-row .eyebrow { margin-bottom: 6px; }
 .section-title-row h2 { margin: 0; color: #354337; font: 500 20px 'Playfair Display', Georgia, serif; }

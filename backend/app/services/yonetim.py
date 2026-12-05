@@ -323,11 +323,6 @@ class YonetimService:
         alanlar: dict[str, object],
     ) -> Table:
         masa = await self._getir(Table, masa_id, "Masa")
-        if alanlar.get("aktif_mi") is True and not masa.aktif_mi:
-            raise AppException(
-                "Kapalı masa yalnızca masa açma isteği onaylanarak açılabilir.",
-                409,
-            )
         if alanlar.get("aktif_mi") is False and await (
             self.repository.acik_masa_oturumu_var(masa_id)
         ):

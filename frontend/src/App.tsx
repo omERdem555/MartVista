@@ -64,8 +64,51 @@ const rolBilgileri: Record<
 
 const onayYetkiliRoller = new Set(['GARSON', 'KASA', 'MUDUR', 'YONETICI'])
 
+const yoneticiSayfalari = [
+  { yol: '/yonetim/admin', baslik: 'Yönetim özeti', isaret: '▦', sayfa: 'ana-sayfa' },
+  { yol: '/yonetim/admin/roller', baslik: 'Sabit roller', isaret: '◈', sayfa: 'roller' },
+  { yol: '/yonetim/admin/kullanici-yonetimi', baslik: 'Kullanıcı yönetimi', isaret: '◉', sayfa: 'kullanici-yonetimi' },
+  { yol: '/yonetim/admin/kategoriler', baslik: 'Kategoriler', isaret: '▤', sayfa: 'kategoriler' },
+  { yol: '/yonetim/admin/urunler', baslik: 'Ürünler ve görseller', isaret: '◇', sayfa: 'urunler' },
+  { yol: '/yonetim/admin/masalar', baslik: 'Masalar', isaret: '⌂', sayfa: 'masalar' },
+  { yol: '/yonetim/admin/guvenlik-ve-izlenebilirlik', baslik: 'Sistem işlem günlükleri', isaret: '◷', sayfa: 'guvenlik-ve-izlenebilirlik' },
+  { yol: '/yonetim/admin/hesap-basvurulari', baslik: 'Onay bekleyen hesap başvuruları', isaret: '✓', sayfa: 'hesap-basvurulari' },
+  { yol: '/yonetim/admin/masa-istekleri', baslik: 'Onay bekleyen masa istekleri', isaret: '⌂', sayfa: 'masa-istekleri' },
+] as const
+
+const mudurSayfalari = [
+  { yol: '/yonetim/mudur', baslik: 'Genel bakış', isaret: '▦', sayfa: 'genel-bakis' },
+  { yol: '/yonetim/mudur/siparisler', baslik: 'Sipariş akışı', isaret: '▣', sayfa: 'siparisler' },
+  { yol: '/yonetim/mudur/tahsilat-raporu', baslik: 'Tahsilat raporu', isaret: '▥', sayfa: 'tahsilat-raporu' },
+  { yol: '/yonetim/mudur/etkinlikler', baslik: 'Operasyon günlükleri', isaret: '◷', sayfa: 'etkinlikler' },
+] as const
+
+type YoneticiYapilandirmaSayfasi =
+  | 'kategoriler'
+  | 'urunler'
+  | 'roller'
+  | 'masalar'
+  | 'guvenlik-ve-izlenebilirlik'
+
+function isYoneticiYapilandirmaSayfasi(
+  sayfa: string,
+): sayfa is YoneticiYapilandirmaSayfasi {
+  return [
+    'kategoriler',
+    'urunler',
+    'roller',
+    'masalar',
+    'guvenlik-ve-izlenebilirlik',
+  ].includes(sayfa)
+}
+
 function roluYoldanBul(yol: string): string | null {
   return Object.entries(rolBilgileri).find(([, bilgi]) => bilgi.yol === yol)?.[0] ?? null
+}
+
+function rolYoluIleUyumlu(rolKodu: string, yol: string): boolean {
+  const kok = rolBilgileri[rolKodu]?.yol
+  return Boolean(kok && (yol === kok || yol.startsWith(`${kok}/`)))
 }
 
 function useDebouncedSubmit() {
@@ -133,6 +176,7 @@ function App() {
       yeniToken: string,
       tercihEdilenRol?: string | null,
       rolSeciminiZorla = false,
+      mevcutYoluKoru = false,
     ) => {
       const etkinRoller = yeniKullanici.roller.filter(
         (rol) => rol.aktif_mi && rolBilgileri[rol.kod],
@@ -156,7 +200,14 @@ function App() {
       if (rol) {
         setAktifRol(rol)
         sessionStorage.setItem('personelAktifRol', rol.kod)
-        gezin(rolBilgileri[rol.kod].yol, true)
+        const rolAnaSayfasi = rolBilgileri[rol.kod].yol
+        const mevcutYol = window.location.pathname
+        gezin(
+          mevcutYoluKoru && rolYoluIleUyumlu(rol.kod, mevcutYol)
+            ? mevcutYol
+            : rolAnaSayfasi,
+          true,
+        )
       } else {
         setAktifRol(null)
         sessionStorage.removeItem('personelAktifRol')
@@ -177,7 +228,7 @@ function App() {
           const tercih =
             sessionStorage.getItem('personelAktifRol') ??
             roluYoldanBul(window.location.pathname)
-          kullaniciyiYukle(mevcutKullanici, tokenKaydi, tercih)
+          kullaniciyiYukle(mevcutKullanici, tokenKaydi, tercih, false, true)
         })
         .catch((error: unknown) => {
           if (iptal) return
@@ -208,7 +259,7 @@ function App() {
     const konumDegisti = () => {
       const mevcutYol = window.location.pathname
       const yetkiliYol = aktifRol && rolBilgileri[aktifRol.kod]?.yol
-      if (yetkiliYol && mevcutYol !== yetkiliYol) {
+      if (yetkiliYol && !rolYoluIleUyumlu(aktifRol.kod, mevcutYol)) {
         window.history.replaceState(null, '', yetkiliYol)
         setYol(yetkiliYol)
         return
@@ -344,8 +395,7 @@ function App() {
     )
   }
 
-  const buRolIcinYol = rolBilgileri[aktifRol.kod]?.yol
-  if (yol !== buRolIcinYol) {
+  if (!rolYoluIleUyumlu(aktifRol.kod, yol)) {
     return (
       <main className="loading-screen">
         <span className="loading-mark">M</span>
@@ -359,7 +409,9 @@ function App() {
       kullanici={kullanici}
       rol={aktifRol}
       token={token}
+      yol={yol}
       hata={hata}
+      onNavigate={gezin}
       onLogout={cikisYap}
       onChangeRole={roller.length > 1 ? rolSecimineDon : undefined}
     />
@@ -694,7 +746,9 @@ interface PersonelPaneliProps {
   kullanici: Kullanici
   rol: Rol
   token: string
+  yol: string
   hata: string
+  onNavigate: (yol: string, degistir?: boolean) => void
   onLogout: () => void
   onChangeRole?: () => void
 }
@@ -703,7 +757,9 @@ function PersonelPaneli({
   kullanici,
   rol,
   token,
+  yol,
   hata,
+  onNavigate,
   onLogout,
   onChangeRole,
 }: PersonelPaneliProps) {
@@ -713,6 +769,20 @@ function PersonelPaneli({
   const yonetimRolumu = yoneticiRolumu || mudurRolumu
   const hesapOnaylayabilir = rol.kod === 'YONETICI'
   const istekleriGorebilir = onayYetkiliRoller.has(rol.kod)
+  const yoneticiSayfasi = yoneticiRolumu
+    ? yoneticiSayfalari.find((sayfa) => sayfa.yol === yol)
+    : undefined
+  const mudurSayfasi = mudurRolumu
+    ? mudurSayfalari.find((sayfa) => sayfa.yol === yol)
+    : undefined
+  const yonetimAnaSayfasi = yoneticiRolumu
+    ? yoneticiSayfasi?.sayfa === 'ana-sayfa'
+    : mudurSayfasi?.sayfa === 'genel-bakis'
+  const sayfaBasligi = yoneticiRolumu
+    ? yoneticiSayfasi?.baslik ?? 'Yönetim özeti'
+    : mudurRolumu
+      ? mudurSayfasi?.baslik ?? 'Genel bakış'
+      : `${bilgi.baslik} istasyonu`
   const [ozet, setOzet] = useState<YonetimOzetleri | null>(null)
   const [ozetHatasi, setOzetHatasi] = useState('')
   const [yonetilenKullanicilar, setYonetilenKullanicilar] = useState<Kullanici[]>([])
@@ -732,6 +802,14 @@ function PersonelPaneli({
   const [istekler, setIstekler] = useState<MasaAcmaIstegi[]>([])
   const [istekHatasi, setIstekHatasi] = useState('')
   const [kararVerilenIstek, setKararVerilenIstek] = useState('')
+
+  useEffect(() => {
+    if (yoneticiRolumu && !yoneticiSayfasi) {
+      onNavigate('/yonetim/admin', true)
+    } else if (mudurRolumu && !mudurSayfasi) {
+      onNavigate('/yonetim/mudur', true)
+    }
+  }, [mudurRolumu, mudurSayfasi, onNavigate, yoneticiRolumu, yoneticiSayfasi])
 
   const istekleriYukle = useCallback(async () => {
     if (!istekleriGorebilir) return
@@ -1057,36 +1135,37 @@ function PersonelPaneli({
           <i>⌄</i>
         </div>
         <nav className="sidebar-nav" aria-label="Çalışma alanı">
-          <a className="nav-item active" href="#genel-bakis"><span>▦</span>Genel bakış</a>
-          {istekleriGorebilir && (
+          {!yonetimRolumu && <a className="nav-item active" href="#genel-bakis"><span>▦</span>Genel bakış</a>}
+          {yoneticiRolumu && yoneticiSayfalari.map((sayfa) => (
+            <button
+              className={`nav-item${yol === sayfa.yol ? ' active' : ''}`}
+              type="button"
+              key={sayfa.yol}
+              aria-current={yol === sayfa.yol ? 'page' : undefined}
+              onClick={() => onNavigate(sayfa.yol)}
+            >
+              <span>{sayfa.isaret}</span>{sayfa.baslik}
+            </button>
+          ))}
+          {mudurRolumu && mudurSayfalari.map((sayfa) => (
+            <button
+              className={`nav-item${yol === sayfa.yol ? ' active' : ''}`}
+              type="button"
+              key={sayfa.yol}
+              aria-current={yol === sayfa.yol ? 'page' : undefined}
+              onClick={() => onNavigate(sayfa.yol)}
+            >
+              <span>{sayfa.isaret}</span>{sayfa.baslik}
+            </button>
+          ))}
+          {!yonetimRolumu && istekleriGorebilir && (
             <a className="nav-item" href="#masa-istekleri"><span>⌂</span>Masa açılışları</a>
-          )}
-          {yonetimRolumu && (
-            <a className="nav-item" href="#yonetim-ozeti"><span>◫</span>Yönetim verileri</a>
-          )}
-          {yoneticiRolumu && (
-            <a className="nav-item" href="#yonetici-yapilandirma"><span>▤</span>Ürün ve masa tanımları</a>
-          )}
-          {mudurRolumu && (
-            <>
-              <a className="nav-item" href="#mudur-siparisler"><span>▣</span>Siparişler</a>
-              <a className="nav-item" href="#mudur-masalar"><span>⌂</span>Masalar</a>
-              <a className="nav-item" href="#mudur-raporlar"><span>▥</span>Gelir raporları</a>
-              <a className="nav-item" href="#mudur-personel"><span>◉</span>Personel</a>
-              <a className="nav-item" href="#mudur-etkinlikler"><span>◷</span>İşlem günlükleri</a>
-            </>
           )}
           {rol.kod === 'KASA' && (
             <>
               <a className="nav-item" href="#genel-bakis"><span>◷</span>Hesap istekleri</a>
               <a className="nav-item" href="#kasa-masalar"><span>⌂</span>Açık masalar</a>
             </>
-          )}
-          {hesapOnaylayabilir && (
-            <a className="nav-item" href="#hesap-basvurulari"><span>✓</span>Hesap başvuruları</a>
-          )}
-          {hesapOnaylayabilir && (
-            <a className="nav-item" href="#kullanici-yonetimi"><span>◉</span>Kullanıcı yönetimi</a>
           )}
         </nav>
         <div className="sidebar-bottom">
@@ -1115,7 +1194,7 @@ function PersonelPaneli({
           <div className="page-heading">
             <div>
               <p className="eyebrow">PERSONEL ÇALIŞMA ALANI</p>
-              <h1>{yonetimRolumu ? (rol.kod === 'YONETICI' ? 'Yönetici paneli' : 'Yönetim merkezi') : `${bilgi.baslik} istasyonu`}</h1>
+              <h1>{sayfaBasligi}</h1>
               <p>Merhaba {kullanici.ad_soyad}, çalışma alanınıza hoş geldiniz.</p>
             </div>
             <div className="date-chip"><span>◷</span>Aktif çalışma alanı</div>
@@ -1125,19 +1204,19 @@ function PersonelPaneli({
 
           {yonetimRolumu ? (
             <>
-              <section className="welcome-banner">
+              {yonetimAnaSayfasi && <section className="welcome-banner">
                 <div>
                   <span className="banner-label">MARTIVISTA · {rol.kod === 'YONETICI' ? 'SİSTEM YÖNETİMİ' : 'İŞLETME YÖNETİMİ'}</span>
                   <h2>{rol.kod === 'YONETICI' ? 'İşletmenizin kontrolü sizde.' : 'Günün akışına genel bakış.'}</h2>
                   <p>{rol.kod === 'YONETICI' ? 'Hesabınız sistem yönetimi yetkilerine sahip.' : 'Yönetim verilerini görüntüleme yetkiniz bulunuyor.'}</p>
                 </div>
                 <div className="banner-mark" aria-hidden="true"><span>MV</span><i>✳</i></div>
-              </section>
+              </section>}
 
-              {yoneticiRolumu && <section className="summary-section" id="yonetim-ozeti">
+              {yoneticiRolumu && yonetimAnaSayfasi && <section className="summary-section" id="yonetim-ozeti">
                 <div className="section-title-row">
                   <div><p className="eyebrow">SİSTEM DURUMU</p><h2>Yönetim özeti</h2></div>
-                  <span className="read-only-badge">{rol.kod === 'YONETICI' ? 'Tam yetki' : 'Salt okunur'}</span>
+                  <span className="read-only-badge">Tam yetki</span>
                 </div>
                 {ozetHatasi && <div className="inline-alert" role="alert">{ozetHatasi}</div>}
                 <div className="summary-grid">
@@ -1146,27 +1225,41 @@ function PersonelPaneli({
                   <OzetKarti isaret="◇" baslik="Ürünler" deger={ozet?.urun} aciklama="Kayıtlı ürün" />
                   <OzetKarti isaret="⌂" baslik="Masalar" deger={ozet?.masa} aciklama="Tanımlı masa" />
                 </div>
-                <div className="permission-note">
-                  <span>i</span>
-                  <p>{rol.kod === 'YONETICI'
-                    ? 'Kullanıcı ve rol atamalarını yönetebilir, sistem verilerini düzenleyebilirsiniz.'
-                    : 'Yönetim verilerini görüntüleyebilirsiniz. Kullanıcı ve sistem değişiklikleri yönetici yetkisi gerektirir.'}</p>
+                <div className="summary-subsection">
+                  <div className="section-title-row">
+                    <div><p className="eyebrow">ERİŞİM YAPILANDIRMASI</p><h2>Sabit roller</h2></div>
+                    <button className="outline-button" type="button" onClick={() => onNavigate('/yonetim/admin/roller')}>Rolleri aç</button>
+                  </div>
+                  <div className="summary-grid summary-grid-single">
+                    <OzetKarti isaret="◈" baslik="Etkin roller" deger={aktifRoller.length} aciklama="Sistemde tanımlı sabit rol" />
+                  </div>
+                </div>
+                <div className="summary-subsection">
+                  <div className="section-title-row">
+                    <div><p className="eyebrow">HESAP VE YETKİLER</p><h2>Kullanıcı yönetimi</h2></div>
+                    <button className="outline-button" type="button" onClick={() => onNavigate('/yonetim/admin/kullanici-yonetimi')}>Kullanıcıları aç</button>
+                  </div>
+                  <div className="summary-grid summary-grid-three">
+                    <OzetKarti isaret="◉" baslik="Kullanıcı hesabı" deger={yonetilebilenKullanicilar.length} aciklama="Yönetilebilir hesap" />
+                    <OzetKarti isaret="✓" baslik="Bekleyen başvuru" deger={kayitBasvurulari.length} aciklama="Onay bekleyen hesap" />
+                    <OzetKarti isaret="⌂" baslik="Masa isteği" deger={istekler.length} aciklama="Onay bekleyen istek" />
+                  </div>
                 </div>
               </section>}
 
-              {yoneticiRolumu && (
+              {yoneticiRolumu
+                && yoneticiSayfasi
+                && isYoneticiYapilandirmaSayfasi(yoneticiSayfasi.sayfa) && (
                 <section className="requests-section" id="yonetici-yapilandirma">
-                  <div className="section-title-row">
-                    <div><p className="eyebrow">SİSTEM YAPILANDIRMASI</p><h2>Ürün, kategori ve masa yönetimi</h2></div>
-                    <span className="read-only-badge">Yönetici işlemleri</span>
-                  </div>
-                  <YoneticiYapilandirma token={token} />
+                  <YoneticiYapilandirma token={token} page={yoneticiSayfasi.sayfa} />
                 </section>
               )}
 
-              {mudurRolumu && <MudurOperasyonPaneli token={token} />}
+              {mudurRolumu && mudurSayfasi && (
+                <MudurOperasyonPaneli token={token} page={mudurSayfasi.sayfa} />
+              )}
 
-              {hesapOnaylayabilir && (
+              {hesapOnaylayabilir && yoneticiSayfasi?.sayfa === 'kullanici-yonetimi' && (
                 <section className="requests-section" id="kullanici-yonetimi">
                   <div className="section-title-row">
                     <div>
@@ -1335,7 +1428,7 @@ function PersonelPaneli({
                 </section>
               )}
 
-              {hesapOnaylayabilir && (
+              {hesapOnaylayabilir && yoneticiSayfasi?.sayfa === 'hesap-basvurulari' && (
                 <section className="requests-section" id="hesap-basvurulari">
                   <div className="section-title-row">
                     <div>
@@ -1409,6 +1502,9 @@ function PersonelPaneli({
           )}
 
           {istekleriGorebilir && (
+            (yoneticiRolumu && yoneticiSayfasi?.sayfa === 'masa-istekleri')
+            || (mudurRolumu && mudurSayfasi?.sayfa === 'genel-bakis')
+          ) && (
             <section className="requests-section" id="masa-istekleri">
               <div className="section-title-row">
                 <div><p className="eyebrow">MASA OPERASYONU</p><h2>Onay bekleyen masa istekleri</h2></div>

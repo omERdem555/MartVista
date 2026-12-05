@@ -325,6 +325,13 @@ async def test_yonetim_crud_ve_rol_yetkileri() -> None:
                 assert masa_cevabi.status_code == 201
                 assert masa_cevabi.json()["bolge"] == "Teras"
                 masa_id = masa_cevabi.json()["id"]
+                masa_etkinlestir = await client.patch(
+                    f"/api/yonetim/masalar/{masa_id}",
+                    headers=yonetici_basliklari,
+                    json={"aktif_mi": True},
+                )
+                assert masa_etkinlestir.status_code == 200
+                assert masa_etkinlestir.json()["aktif_mi"] is True
                 session.add(
                     MasaOturumu(
                         masa_id=masa_id,

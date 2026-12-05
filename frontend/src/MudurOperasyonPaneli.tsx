@@ -57,6 +57,7 @@ interface Etkinlik {
 
 interface Props {
   token: string
+  page: 'genel-bakis' | 'siparisler' | 'tahsilat-raporu' | 'etkinlikler'
 }
 
 const para = (deger: string) =>
@@ -76,7 +77,7 @@ const sonrakiDurum: Partial<Record<Siparis['durum'], Siparis['durum']>> = {
   HAZIR: 'TESLIM_EDILDI',
 }
 
-export default function MudurOperasyonPaneli({ token }: Props) {
+export default function MudurOperasyonPaneli({ token, page }: Props) {
   const [siparisler, setSiparisler] = useState<Siparis[]>([])
   const [masalar, setMasalar] = useState<AcikMasa[]>([])
   const [gunlukGelir, setGunlukGelir] = useState<GelirDonemi[]>([])
@@ -88,23 +89,27 @@ export default function MudurOperasyonPaneli({ token }: Props) {
   const [islemdekiSiparis, setIslemdekiSiparis] = useState<string | null>(null)
 
   const verileriYukle = useCallback(async () => {
-    const [yeniSiparisler, yeniMasalar, yeniGunlukGelir, yeniAylikGelir, yeniPersonel, yeniEtkinlikler] =
-      await Promise.all([
-        api<Siparis[]>('/operasyon/siparisler', {}, token),
+    if (page === 'genel-bakis') {
+      const [yeniMasalar, yeniPersonel] = await Promise.all([
         api<AcikMasa[]>('/operasyon/masalar', {}, token),
+        api<Personel[]>('/operasyon/personel', {}, token),
+      ])
+      setMasalar(yeniMasalar)
+      setPersonel(yeniPersonel)
+    } else if (page === 'siparisler') {
+      setSiparisler(await api<Siparis[]>('/operasyon/siparisler', {}, token))
+    } else if (page === 'tahsilat-raporu') {
+      const [yeniGunlukGelir, yeniAylikGelir] = await Promise.all([
         api<GelirDonemi[]>('/operasyon/gelir?donem=gunluk', {}, token),
         api<GelirDonemi[]>('/operasyon/gelir?donem=aylik', {}, token),
-        api<Personel[]>('/operasyon/personel', {}, token),
-        api<Etkinlik[]>('/yonetim/etkinlikler', {}, token),
       ])
-    setSiparisler(yeniSiparisler)
-    setMasalar(yeniMasalar)
-    setGunlukGelir(yeniGunlukGelir)
-    setAylikGelir(yeniAylikGelir)
-    setPersonel(yeniPersonel)
-    setEtkinlikler(yeniEtkinlikler)
+      setGunlukGelir(yeniGunlukGelir)
+      setAylikGelir(yeniAylikGelir)
+    } else {
+      setEtkinlikler(await api<Etkinlik[]>('/yonetim/etkinlikler', {}, token))
+    }
     setHata('')
-  }, [token])
+  }, [page, token])
 
   useEffect(() => {
     let active = true
@@ -146,7 +151,7 @@ export default function MudurOperasyonPaneli({ token }: Props) {
     <div className="manager-operations">
       {hata && <div className="inline-alert" role="alert">{hata}</div>}
 
-      <section className="requests-section" id="mudur-siparisler">
+      {page === 'siparisler' && <section className="requests-section" id="mudur-siparisler">
         <div className="section-title-row">
           <div><p className="eyebrow">CANLI OPERASYON</p><h2>Sipariş akışı</h2></div>
           <span className="read-only-badge">{siparisler.length} sipariş</span>
@@ -189,9 +194,9 @@ export default function MudurOperasyonPaneli({ token }: Props) {
         ) : (
           <div className="empty-panel"><span>✓</span><strong>Aktif sipariş bulunmuyor</strong></div>
         )}
-      </section>
+      </section>}
 
-      <section className="requests-section" id="mudur-masalar">
+      {page === 'genel-bakis' && <section className="requests-section" id="mudur-masalar">
         <div className="section-title-row">
           <div><p className="eyebrow">MASA DURUMU</p><h2>Açık masalar ve bakiyeler</h2></div>
         </div>
@@ -209,9 +214,9 @@ export default function MudurOperasyonPaneli({ token }: Props) {
         ) : (
           <div className="empty-panel"><p>Açık masa oturumu yok.</p></div>
         )}
-      </section>
+      </section>}
 
-      <section className="requests-section" id="mudur-raporlar">
+      {page === 'tahsilat-raporu' && <section className="requests-section" id="mudur-raporlar">
         <div className="section-title-row">
           <div><p className="eyebrow">TAHSİLAT RAPORU</p><h2>{donem === 'gunluk' ? 'Günlük gelir' : 'Aylık gelir'}</h2></div>
           <div className="report-period-switch">
@@ -232,9 +237,9 @@ export default function MudurOperasyonPaneli({ token }: Props) {
           ))}
           {!seciliGelir.length && <div className="empty-panel"><p>Seçilen dönem için tahsilat kaydı yok.</p></div>}
         </div>
-      </section>
+      </section>}
 
-      <section className="requests-section" id="mudur-personel">
+      {page === 'genel-bakis' && <section className="requests-section" id="mudur-personel">
         <div className="section-title-row">
           <div><p className="eyebrow">EKİP</p><h2>Personel durumu</h2></div>
         </div>
@@ -249,9 +254,9 @@ export default function MudurOperasyonPaneli({ token }: Props) {
           ))}
           {!personel.length && <div className="empty-panel"><p>Etkin personel bulunamadı.</p></div>}
         </div>
-      </section>
+      </section>}
 
-      <section className="requests-section" id="mudur-etkinlikler">
+      {page === 'etkinlikler' && <section className="requests-section" id="mudur-etkinlikler">
         <div className="section-title-row">
           <div><p className="eyebrow">İŞLEM GEÇMİŞİ</p><h2>Operasyon günlükleri</h2></div>
           <span className="read-only-badge">Son 200 kayıt</span>
@@ -271,7 +276,7 @@ export default function MudurOperasyonPaneli({ token }: Props) {
           ))}
           {!etkinlikler.length && <div className="empty-panel"><p>Henüz operasyon kaydı yok.</p></div>}
         </div>
-      </section>
+      </section>}
     </div>
   )
 }

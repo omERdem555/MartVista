@@ -64,9 +64,10 @@ interface Etkinlik {
 
 interface Props {
   token: string
+  page: 'kategoriler' | 'urunler' | 'roller' | 'masalar' | 'guvenlik-ve-izlenebilirlik'
 }
 
-export default function YoneticiYapilandirma({ token }: Props) {
+export default function YoneticiYapilandirma({ token, page }: Props) {
   const [kategoriler, setKategoriler] = useState<Kategori[]>([])
   const [istasyonlar, setIstasyonlar] = useState<Istasyon[]>([])
   const [roller, setRoller] = useState<Rol[]>([])
@@ -214,7 +215,7 @@ export default function YoneticiYapilandirma({ token }: Props) {
       {hata && <div className="inline-alert" role="alert">{hata}</div>}
       {mesaj && <div className="management-success" role="status">{mesaj}</div>}
 
-      <section className="requests-section">
+      {page === 'kategoriler' && <section className="requests-section">
         <div className="section-title-row">
           <div><p className="eyebrow">MENÜ TANIMLARI</p><h2>Kategoriler</h2></div>
         </div>
@@ -269,9 +270,9 @@ export default function YoneticiYapilandirma({ token }: Props) {
             </form>
           ))}
         </div>
-      </section>
+      </section>}
 
-      <section className="requests-section">
+      {page === 'urunler' && <section className="requests-section">
         <div className="section-title-row">
           <div><p className="eyebrow">ÜRÜN KATALOĞU</p><h2>Ürünler ve görseller</h2></div>
         </div>
@@ -398,9 +399,9 @@ export default function YoneticiYapilandirma({ token }: Props) {
             </details>
           ))}
         </div>
-      </section>
+      </section>}
 
-      <section className="requests-section">
+      {page === 'roller' && <section className="requests-section">
         <div className="section-title-row">
           <div><p className="eyebrow">ERİŞİM YAPILANDIRMASI</p><h2>Sabit roller</h2></div>
           <span className="read-only-badge">Rol kodları sabittir</span>
@@ -420,9 +421,9 @@ export default function YoneticiYapilandirma({ token }: Props) {
             </div>
           ))}
         </div>
-      </section>
+      </section>}
 
-      <section className="requests-section">
+      {page === 'masalar' && <section className="requests-section">
         <div className="section-title-row">
           <div><p className="eyebrow">İŞLETME YAPILANDIRMASI</p><h2>Masalar</h2></div>
         </div>
@@ -473,9 +474,9 @@ export default function YoneticiYapilandirma({ token }: Props) {
             </details>
           ))}
         </div>
-      </section>
+      </section>}
 
-      <section className="requests-section">
+      {page === 'guvenlik-ve-izlenebilirlik' && <section className="requests-section">
         <div className="section-title-row">
           <div><p className="eyebrow">GÜVENLİK VE İZLENEBİLİRLİK</p><h2>Sistem işlem günlükleri</h2></div>
           <span className="read-only-badge">Son 200 kayıt</span>
@@ -495,7 +496,7 @@ export default function YoneticiYapilandirma({ token }: Props) {
           ))}
           {!etkinlikler.length && <div className="empty-panel"><p>Henüz sistem işlemi kaydedilmedi.</p></div>}
         </div>
-      </section>
+      </section>}
     </div>
   )
 }
