@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from typing import TypeVar
+from typing import Optional, TypeVar
 from uuid import UUID
 
 from sqlalchemy import select
@@ -195,6 +195,16 @@ class YonetimService:
         urun.aktif_mi = False
         urun.silinme_tarihi = datetime.now(timezone.utc)
         await self._flush()
+
+    async def urun_gorselini_guncelle(
+        self,
+        urun_id: UUID,
+        gorsel_yolu: Optional[str],
+    ) -> Product:
+        urun = await self._getir(Product, urun_id, "Ürün")
+        urun.gorsel_yolu = gorsel_yolu
+        await self._flush()
+        return urun
 
     async def urun_seceneklerini_listele(
         self,

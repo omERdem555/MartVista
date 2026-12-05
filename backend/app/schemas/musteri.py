@@ -23,6 +23,7 @@ class MusteriUrunCevap(BaseModel):
     kategori_id: UUID
     ad: str
     aciklama: Optional[str]
+    gorsel_yolu: Optional[str]
     fiyat: Decimal
     secenekler: list[MusteriUrunSecenegiCevap]
 
@@ -107,6 +108,12 @@ class MusteriOturumBilgisiCevap(BaseModel):
     masa_numarasi: int
     masa_adi: str
     sepet: SepetCevap
+
+
+class HesapIstegiCevap(BaseModel):
+    id: UUID
+    durum: str
+    talep_tarihi: datetime
 
 
 class SiparisKalemiTakipCevap(BaseModel):

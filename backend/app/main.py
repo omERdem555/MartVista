@@ -2,6 +2,7 @@ import logging
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.api.router import api_router
@@ -9,7 +10,9 @@ from app.core.config import get_settings
 from app.core.exceptions import AppException
 from app.core.logging import configure_logging
 from app.core.rate_limit import KIMLIK_RATE_LIMITLERI, InMemoryRateLimiter
-from app.db.session import AsyncSessionLocal
+from app.core.urun_gorselleri import urun_gorsel_dizini
+from app.db.session import AsyncSessionLocal, get_db_session
+from app.models import SistemEtkinligi
 
 
 settings = get_settings()
@@ -28,6 +31,11 @@ rate_limiter = InMemoryRateLimiter()
 
 
 app.include_router(api_router)
+app.mount(
+    "/api/medya/urunler",
+    StaticFiles(directory=urun_gorsel_dizini(), check_dir=False),
+    name="urun-gorselleri",
+)
 
 
 @app.middleware("http")
@@ -60,6 +68,48 @@ async def kimlik_isteklerini_sinirla(
         and response.status_code < 400
     ):
         await rate_limiter.release(anahtar, reservation)
+    return response
+
+
+@app.middleware("http")
+async def sistem_etkinliklerini_kaydet(
+    request: Request,
+    call_next,
+) -> Response:
+    response = await call_next(request)
+    yol = request.url.path
+    if (
+        not yol.startswith("/api/")
+        or yol.startswith("/api/medya/")
+        or yol == "/api/yonetim/etkinlikler"
+        or get_db_session in app.dependency_overrides
+        or (request.method == "GET" and response.status_code < 400)
+    ):
+        return response
+
+    kullanici = getattr(request.state, "kullanici", None)
+    rol_kodu = getattr(request.state, "aktif_rol", None)
+    istasyon = rol_kodu or (
+        "MUSTERI" if yol.startswith("/api/musteri/") else "SISTEM"
+    )
+    kayit = SistemEtkinligi(
+        kullanici_id=getattr(kullanici, "id", None),
+        kullanici_adi=getattr(kullanici, "kullanici_adi", None),
+        ad_soyad=getattr(kullanici, "ad_soyad", None),
+        rol_kodu=rol_kodu,
+        istasyon=istasyon,
+        yontem=request.method,
+        yol=yol[:500],
+        sonuc_kodu=response.status_code,
+        sonuc="BASARILI" if response.status_code < 400 else "BASARISIZ",
+    )
+    try:
+        async with AsyncSessionLocal() as session:
+            session.add(kayit)
+            await session.commit()
+    except Exception:
+        logger.exception("Sistem etkinliği kaydedilemedi: %s %s", request.method, yol)
+        raise
     return response
 
 

@@ -47,3 +47,27 @@ class CartRepository(BaseRepository[Cart]):
         )
 
         return result.scalar_one_or_none()
+
+    async def masa_oturumunu_kilitle(
+        self,
+        masa_oturumu_id: UUID,
+    ) -> Optional[MasaOturumu]:
+        result = await self.session.execute(
+            select(MasaOturumu)
+            .where(MasaOturumu.id == masa_oturumu_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return result.scalar_one_or_none()
+
+    async def musteri_oturumunu_kilitle(
+        self,
+        musteri_oturumu_id: UUID,
+    ) -> Optional[MusteriOturumu]:
+        result = await self.session.execute(
+            select(MusteriOturumu)
+            .where(MusteriOturumu.id == musteri_oturumu_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return result.scalar_one_or_none()

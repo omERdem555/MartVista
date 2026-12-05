@@ -56,10 +56,18 @@ export async function api<T>(
   accessToken?: string,
 ): Promise<T> {
   const headers = new Headers(options.headers)
-  if (options.body && !headers.has('Content-Type')) {
+  if (
+    options.body
+    && !(options.body instanceof FormData)
+    && !headers.has('Content-Type')
+  ) {
     headers.set('Content-Type', 'application/json')
   }
-  if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`)
+  if (accessToken) {
+    headers.set('Authorization', `Bearer ${accessToken}`)
+    const activeRole = sessionStorage.getItem('personelAktifRol')
+    if (activeRole) headers.set('X-Aktif-Rol', activeRole)
+  }
 
   const response = await fetch(`/api${path}`, { ...options, headers })
   if (!response.ok) {

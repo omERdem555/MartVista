@@ -1,12 +1,16 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, File, Request, Response, UploadFile, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
     get_musteri_service,
     get_yonetim_service,
     gerektir_roller,
 )
+from app.db.session import get_db_session
+from app.core.urun_gorselleri import UrunGorselDeposu
 from app.models import (
     Category,
     Kullanici,
@@ -32,6 +36,7 @@ from app.schemas.yonetim import (
     MasaGuncelleIste,
     MasaOlusturIste,
     RolYonetimGirdisi,
+    SistemEtkinligiCevap,
     UrunGirdisi,
     UrunGuncelleIste,
     UrunOlusturIste,
@@ -40,6 +45,7 @@ from app.schemas.yonetim import (
     UrunSecenegiOlusturIste,
     VarlikDurumuGuncelleIste,
 )
+from app.models import SistemEtkinligi
 from app.services.yonetim import YonetimService
 from app.services.musteri import MusteriService
 
@@ -47,6 +53,7 @@ from app.services.musteri import MusteriService
 router = APIRouter(prefix="/yonetim", tags=["Yönetim"])
 _okuma_yetkisi = Depends(gerektir_roller("YONETICI", "MUDUR"))
 _yazma_yetkisi = Depends(gerektir_roller("YONETICI"))
+_urun_gorsel_deposu = UrunGorselDeposu()
 
 
 @router.get(
@@ -146,6 +153,64 @@ async def urun_guncelle(
         urun_id,
         istek.model_dump(exclude_unset=True),
     )
+
+
+@router.post(
+    "/urunler/{urun_id}/gorsel",
+    response_model=UrunGirdisi,
+    dependencies=[_yazma_yetkisi],
+)
+async def urun_gorselini_yukle(
+    urun_id: UUID,
+    gorsel: UploadFile = File(...),
+    service: YonetimService = Depends(get_yonetim_service),
+) -> Product:
+    dosya_adi, gorsel_yolu = await _urun_gorsel_deposu.kaydet(gorsel)
+    try:
+        return await service.urun_gorselini_guncelle(
+            urun_id,
+            gorsel_yolu,
+        )
+    except Exception:
+        await _urun_gorsel_deposu.sil(dosya_adi)
+        raise
+    finally:
+        await gorsel.close()
+
+
+@router.delete(
+    "/urunler/{urun_id}/gorsel",
+    response_model=UrunGirdisi,
+    dependencies=[_yazma_yetkisi],
+)
+async def urun_gorselini_kaldir(
+    urun_id: UUID,
+    service: YonetimService = Depends(get_yonetim_service),
+) -> Product:
+    return await service.urun_gorselini_guncelle(urun_id, None)
+
+
+@router.get(
+    "/etkinlikler",
+    response_model=list[SistemEtkinligiCevap],
+    dependencies=[Depends(gerektir_roller("YONETICI", "MUDUR"))],
+)
+async def sistem_etkinliklerini_listele(
+    request: Request,
+    session: AsyncSession = Depends(get_db_session),
+) -> list[SistemEtkinligi]:
+    sorgu = select(SistemEtkinligi).order_by(
+        SistemEtkinligi.olusturma_tarihi.desc()
+    )
+    if getattr(request.state, "aktif_rol", None) == "MUDUR":
+        sorgu = sorgu.where(
+            SistemEtkinligi.istasyon.in_(
+                ("MUDUR", "GARSON", "BAR", "MUTFAK", "KASA")
+            )
+        )
+    sorgu = sorgu.limit(200)
+    sonuc = await session.execute(sorgu)
+    return list(sonuc.scalars().all())
 
 
 @router.delete(

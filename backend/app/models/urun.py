@@ -48,6 +48,11 @@ class Product(
         nullable=True,
     )
 
+    gorsel_yolu: Mapped[Optional[str]] = mapped_column(
+        String(500),
+        nullable=True,
+    )
+
     fiyat: Mapped[Decimal] = mapped_column(
         Numeric(10, 2),
         nullable=False,

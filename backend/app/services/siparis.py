@@ -40,9 +40,18 @@ class SiparisService:
             raise AppException("Sepet aktif değil.")
 
         musteri_oturumu = cart.musteri_oturumu
-        masa_oturumu = musteri_oturumu.masa_oturumu
+        masa_oturumu = await self.cart_repository.masa_oturumunu_kilitle(
+            musteri_oturumu.masa_oturumu_id,
+        )
+        musteri_oturumu = (
+            await self.cart_repository.musteri_oturumunu_kilitle(
+                musteri_oturumu.id,
+            )
+        )
         if (
-            musteri_oturumu.durum != "AKTIF"
+            masa_oturumu is None
+            or musteri_oturumu is None
+            or musteri_oturumu.durum != "AKTIF"
             or musteri_oturumu.son_kullanma_tarihi
             <= datetime.now(timezone.utc)
             or masa_oturumu.durum != "ACIK"

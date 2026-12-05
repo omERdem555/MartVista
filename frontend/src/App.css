@@ -206,6 +206,36 @@
 .station-coming-soon p:not(.eyebrow) { max-width: 640px; margin: 5px 0 0; color: #929a90; font-size: 9px; line-height: 1.6; }
 .coming-soon-badge { border-radius: 20px; padding: 6px 9px; background: #f3f1e9; color: #9b895c; font-size: 8px; white-space: nowrap; }
 .workspace-footer { display: flex; justify-content: space-between; margin-top: 32px; border-top: 1px solid #e5e9e2; padding-top: 13px; color: #a1a79e; font-size: 8px; }
+.admin-configuration, .manager-operations { display: grid; gap: 18px; }
+.configuration-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; margin: 12px 0; border: 1px solid #e5e9e1; border-radius: 8px; padding: 14px; background: #fff; }
+.configuration-form > label { display: grid; gap: 5px; color: #596755; font-size: 9px; font-weight: 700; }
+.configuration-form input, .configuration-form select, .configuration-form textarea { width: 100%; min-height: 35px; border: 1px solid #e0e5dc; border-radius: 5px; padding: 7px 9px; background: #fff; color: #354337; font: inherit; }
+.configuration-form textarea { min-height: 70px; resize: vertical; }
+.configuration-form input:focus, .configuration-form select:focus, .configuration-form textarea:focus { outline: 2px solid #78966e33; border-color: #77936d; }
+.configuration-form .configuration-wide { grid-column: 1 / -1; }
+.configuration-list { display: grid; gap: 8px; margin-top: 10px; }
+.configuration-row, .configuration-card { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; border: 1px solid #e5e9e1; border-radius: 7px; padding: 11px; background: #fff; color: #536151; font-size: 9px; }
+.configuration-row > span:first-child { flex: 1; min-width: 130px; }
+.configuration-row small { display: block; margin-top: 4px; color: #929a90; }
+.configuration-row input { min-width: 90px; flex: 1; border: 1px solid #e0e5dc; border-radius: 5px; padding: 7px; color: #354337; font: inherit; }
+.configuration-card { display: block; padding: 0; }
+.configuration-card > summary { cursor: pointer; padding: 12px; color: #354337; font-size: 10px; font-weight: 700; }
+.configuration-card > summary span { float: right; color: #81907c; font-size: 8px; font-weight: 500; }
+.configuration-card > .configuration-form { margin: 0 10px 10px; }
+.product-image-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.product-image-preview img { width: 90px; height: 70px; border: 1px solid #e5e9e1; border-radius: 6px; object-fit: cover; }
+.manager-order-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 2px; color: #354337; font-size: 10px; }
+.manager-order-heading > div { display: grid; gap: 5px; }
+.manager-order-heading > div span { color: #929a90; font-size: 8px; }
+.manager-order-items { display: grid; gap: 6px; margin: 8px 0 12px; padding: 10px 10px 10px 25px; border-radius: 6px; background: #f8faf5; color: #596755; font-size: 9px; }
+.manager-order-items small { display: block; margin-top: 3px; color: #929a90; }
+.report-period-switch { display: flex; gap: 5px; }
+.report-period-switch button { border: 1px solid #e0e5dc; border-radius: 5px; padding: 7px 10px; background: #fff; color: #72806d; font-size: 8px; }
+.report-period-switch button.active { border-color: #aebfa5; background: #edf4e9; color: #587451; }
+.report-total { min-height: auto; }
+.report-total > strong { margin-top: 8px; }
+.activity-row time { color: #929a90; font-size: 8px; }
+.activity-row > span:first-child { display: grid; gap: 3px; }
 
 @media (max-width: 900px) {
   .auth-layout { grid-template-columns: minmax(280px, .8fr) 1.2fr; }
@@ -228,6 +258,9 @@
   .workspace-topbar { height: 50px; padding-inline: 16px; }
   .workspace-content { padding: 24px 16px; }
   .workspace-topbar .connection-indicator { display: none; }
+  .configuration-form { grid-template-columns: 1fr; }
+  .configuration-form .configuration-wide { grid-column: auto; }
+  .activity-row time { width: 100%; }
 }
 @media (max-width: 520px) {
   .login-card h2 { font-size: 30px; }

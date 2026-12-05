@@ -8,6 +8,7 @@ from app.schemas import OrderResponse
 from app.schemas.musteri import (
     MasaAcmaBeklemeCevap,
     MasaAcmaIstekDurumuCevap,
+    HesapIstegiCevap,
     MusteriKategoriCevap,
     MusteriOturumBilgisiCevap,
     MusteriOturumuCevap,
@@ -230,3 +231,20 @@ async def musteri_siparislerini_listele(
         )
         for siparis in siparisler
     ]
+
+
+@router.post(
+    "/hesap-istegi",
+    response_model=HesapIstegiCevap,
+    status_code=status.HTTP_201_CREATED,
+)
+async def musteri_hesap_istegi_olustur(
+    baglam: MusteriBaglami = Depends(musteri_baglamini_getir),
+    service: MusteriService = Depends(get_musteri_service),
+) -> HesapIstegiCevap:
+    istek = await service.hesap_istegi_olustur(baglam)
+    return HesapIstegiCevap(
+        id=istek.id,
+        durum=istek.durum,
+        talep_tarihi=istek.talep_tarihi,
+    )

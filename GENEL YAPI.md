@@ -213,18 +213,22 @@ Sistemin işletme tarafından yapılandırılabilmesi sağlanacak. Backend'de
   arşivleme yapar; etkin ürünü olan kategori, etkin ürün kullanan istasyon ve
   açık oturumu olan masa devre dışı bırakılamaz
 
-Ürün görselleri kullanıcı isteğiyle bu aşamada ertelenmiştir; mevcut veritabanı
-şemasına görsel alanı eklenmemiştir. Sabit rol kısıtı nedeniyle yeni rol veya
-dinamik izin tanımı da eklenemez. Masaya özel QR ve müşteri akışı Faz 8
-kapsamındadır; yönetim arayüzü bu backend API'lerinin üzerine daha sonra
-eklenecektir. Bu aşamadaki doğrulama API entegrasyon testidir, tarayıcı arayüzü
-testi değildir.
+Ürün görseli yükleme, görsel kaldırma ve yerel dosya sunumu yönetim API'sine
+eklenmiştir. Görsel türü ve imzası doğrulanır; dosya boyutu 5 MB, çözünürlük
+20 megapiksel ile sınırlandırılır. Ürün görseli yolu müşteri menüsü cevabında
+da bulunur. Bu özellik ve sistem etkinlik tablosu için
+`d730a1b29c4e` migration'ı uygulama öncesi beklemektedir.
 
-Faz 7 rol sınırları test edilmiştir: YONETICI yönetim değişikliklerini yapar;
-MUDUR yönetim verilerini ve personel listesini okuyabilir ancak değişiklik
-yapamaz. MUDUR'un sipariş/masa operasyonu, personel operasyonu ve raporlama
-yetkileri Faz 10, 13 ve 16'nın API'leri geldikçe eklenecek ve o fazlarda ayrıca
-test edilecektir.
+Yönetici arayüzü kategori, ürün, seçenek, görsel ve masa yönetimini içerir.
+Yönetici tüm sistem etkinliklerini; Müdür ise operasyon ve istasyon etkinliklerini
+görüntüler. Personel isteklerinde seçili rol `X-Aktif-Rol` başlığıyla gönderilir
+ve uç noktanın yetkili rolleriyle eşleşmesi doğrulanır.
+
+MUDUR siparişleri `YENI → HAZIRLANIYOR → HAZIR → TESLIM_EDILDI` sırasıyla
+ilerletir; açık masa bakiyelerini, personeli ve günlük/aylık tahsilat raporlarını
+görüntüler. KASA müşteri hesap isteklerini görür, fiziksel tahsilat sonrası
+nakit/kart/diğer ödeme kaydını tam veya kısmi yapabilir. Bakiye sıfırlanınca masa
+oturumu kapanır. Dış ödeme sağlayıcısı kullanılmaz.
 
 Bu faz operasyon sisteminin kullanacağı temel verileri oluşturacak.
 ---
@@ -282,12 +286,14 @@ müşteri arayüzü şimdilik geliştirme kapsamından çıkarılmıştır. Önc
   çalışma alanı seçmesi istenir; yalnızca kendisine atanmış roller seçilebilir.
 - `YONETICI` admin, `MUDUR` yönetim; `GARSON`, `BAR`, `MUTFAK` ve `KASA`
   personel çalışma alanlarına yönlenir.
-- Yönetici ve müdür mevcut yönetim API'lerinden özet verileri görebilir.
-  Garson/kasa/müdür/yönetici, masa açılma isteklerini personel API'si üzerinden
-  inceleyip karara bağlayabilir.
-- Sipariş, bar, mutfak ve kasa operasyon API'leri henüz tamamlanmadığından bu
-  alanlar arayüzde hazırlık aşamasında gösterilir; sahte operasyon verisi
-  üretilmez.
+- Yönetici yönetim/master-data ekranlarına, Müdür operasyon paneline, Kasa ise
+  hesap isteği ve tahsilat ekranına yönlendirilir. Garson ve Bar/Mutfak iş
+  istasyonu operasyon ekranları henüz tamamlanmamıştır.
+- Müşteri QR arayüzü geliştirme kapsamı dışında kalmaya devam eder. Mevcut
+  müşteri API'sinde hesap isteme uç noktası vardır; istemci ekranı eklenmemiştir.
+- API yazma işlemleri ve HTTP hata yanıtı dönen istekler kişi, seçili
+  rol/istasyon, zaman, yöntem, yol ve sonuç koduyla kaydedilir. İstek gövdeleri,
+  parola ve belirteçler günlüğe yazılmaz.
 - QR ve kayıt onayı veritabanı değişiklikleri sırasıyla `f84d19a3b762` ve
   `a187c9e64d20` Alembic migration'larıyla uygulanmıştır. Kayıt/onay akışı
   backend testleriyle; personel ekranı build/lint ve tarayıcı smoke testiyle

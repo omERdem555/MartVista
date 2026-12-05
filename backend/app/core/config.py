@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -13,6 +14,7 @@ class Settings(BaseSettings):
     database_url: str
     auth_secret_key: SecretStr = Field(min_length=32)
     auth_access_token_minutes: int = Field(default=30, gt=0, le=1440)
+    product_image_directory: Path = Path("uploads/urun-gorselleri")
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -6,6 +6,8 @@ asyncpg<0.31,>=0.29
 alembic<2.0,>=1.13
 argon2-cffi<26,>=23.1
 PyJWT<3,>=2.8
+python-multipart<1,>=0.0.9
+Pillow<12,>=10.4
 
 [dev]
 pytest<9.0,>=8.0

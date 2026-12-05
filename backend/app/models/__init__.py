@@ -1,6 +1,7 @@
 from app.models.base import Base
 from app.models.bildirim import Bildirim
 from app.models.denetim_kaydi import DenetimKaydi
+from app.models.sistem_etkinligi import SistemEtkinligi
 from app.models.hesap_istegi import HesapIstegi
 from app.models.sepet import Cart, CartItem
 from app.models.sepet_kalem_secenegi import SepetKalemSecenegi
@@ -80,4 +81,5 @@ __all__ = [
     "Odeme",
     "Bildirim",
     "DenetimKaydi",
+    "SistemEtkinligi",
 ]

@@ -5,7 +5,7 @@ from json import JSONDecodeError
 from typing import Optional
 
 import jwt
-from fastapi import Depends, HTTPException, WebSocket, WebSocketException, status
+from fastapi import Depends, HTTPException, Request, WebSocket, WebSocketException, status
 from starlette.websockets import WebSocketDisconnect
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -33,6 +33,7 @@ from app.services import (
 )
 from app.services.kimlik import KimlikService
 from app.services.musteri import MusteriService
+from app.services.operasyon import OperasyonService
 from app.services.yonetim import YonetimService
 
 
@@ -40,6 +41,7 @@ _bearer_bilgisi = HTTPBearer(auto_error=False)
 
 
 async def mevcut_kullaniciyi_getir(
+    request: Request,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(
         _bearer_bilgisi,
     ),
@@ -62,9 +64,18 @@ async def mevcut_kullaniciyi_getir(
         ) from None
 
     try:
-        return await KimlikService(
+        kullanici = await KimlikService(
             KullaniciRepository(session),
         ).etkin_kullaniciyi_getir(kullanici_id)
+        request.state.kullanici = kullanici
+        secili_rol = request.headers.get("X-Aktif-Rol")
+        etkin_rol_kodlari = {
+            rol.kod for rol in kullanici.roller if rol.aktif_mi
+        }
+        request.state.aktif_rol = (
+            secili_rol if secili_rol in etkin_rol_kodlari else None
+        )
+        return kullanici
     except AppException as error:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -75,11 +86,26 @@ async def mevcut_kullaniciyi_getir(
 
 def gerektir_roller(*izinli_roller: str):
     async def rol_kontrolu(
+        request: Request,
         kullanici: Kullanici = Depends(mevcut_kullaniciyi_getir),
     ) -> Kullanici:
         kullanici_rolleri = {
             rol.kod for rol in kullanici.roller if rol.aktif_mi
         }
+        secili_rol = request.headers.get("X-Aktif-Rol")
+        if secili_rol is not None:
+            if secili_rol not in kullanici_rolleri:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Seçilen rol hesabınıza atanmış değil.",
+                )
+            if secili_rol not in izinli_roller:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Bu işlem seçili rolünüz için yetkili değil.",
+                )
+            request.state.aktif_rol = secili_rol
+            return kullanici
         if not kullanici_rolleri.intersection(izinli_roller):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -199,3 +225,9 @@ async def get_musteri_service(
     session: AsyncSession = Depends(get_db_session),
 ) -> AsyncGenerator[MusteriService, None]:
     yield MusteriService(MusteriRepository(session))
+
+
+async def get_operasyon_service(
+    session: AsyncSession = Depends(get_db_session),
+) -> AsyncGenerator[OperasyonService, None]:
+    yield OperasyonService(session)

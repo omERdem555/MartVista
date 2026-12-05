@@ -11,6 +11,8 @@ Requires-Dist: asyncpg<0.31,>=0.29
 Requires-Dist: alembic<2.0,>=1.13
 Requires-Dist: argon2-cffi<26,>=23.1
 Requires-Dist: PyJWT<3,>=2.8
+Requires-Dist: python-multipart<1,>=0.0.9
+Requires-Dist: Pillow<12,>=10.4
 Provides-Extra: dev
 Requires-Dist: pytest<9.0,>=8.0; extra == "dev"
 Requires-Dist: pytest-asyncio<1.0,>=0.23; extra == "dev"

@@ -1,35 +1,11 @@
-Burada MANAGER rolünü de ayrı değerlendirmek istiyorum.
+MUDUR rolü, YONETICI rolünden farklı olarak günlük operasyonu yönetir.
 
-Çünkü:
+Yetkileri:
+- Günlük siparişleri görüntüleme ve durumlarını sırayla ilerletme
+- Açık masa oturumlarını ve kalan bakiyeleri görüntüleme
+- Etkin personel ve rollerini görüntüleme
+- Günlük ve aylık tahsilat raporlarını görüntüleme
+- Operasyon ve istasyon işlem günlüklerini görüntüleme
 
-ADMIN
-
-ile:
-
-MANAGER
-
-aynı şey olmak zorunda değil.
-
-Örneğin:
-ADMIN
-
-Teknik/sistem yetkileri:
-
-Kullanıcı yönetimi
-Rol yönetimi
-Sistem ayarları
-Ürün/kategori yönetimi
-Masa yönetimi
-
-
-MANAGER
-
-Operasyonel yönetim:
-
-Günlük satış
-Siparişler
-Masalar
-Personel operasyonu
-Raporlar
-
-Bu ayrımı ileride kesinleştireceğiz.
+Müdür; kullanıcı/rol yönetimi, ürün/kategori/görsel yapılandırması ve masa
+tanımlarını değiştiremez. Tahsilat işlemleri KASA rolüne aittir.

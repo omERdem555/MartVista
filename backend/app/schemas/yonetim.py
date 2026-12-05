@@ -1,3 +1,4 @@
+from datetime import datetime
 from decimal import Decimal
 from typing import Optional
 from uuid import UUID
@@ -44,6 +45,7 @@ class UrunGirdisi(BaseModel):
     hazirlama_istasyonu_id: UUID
     ad: str
     aciklama: Optional[str]
+    gorsel_yolu: Optional[str]
     fiyat: Decimal
     aktif_mi: bool
 
@@ -210,6 +212,21 @@ class RolYonetimGirdisi(BaseModel):
     kod: str
     ad: str
     aktif_mi: bool
+
+
+class SistemEtkinligiCevap(BaseModel):
+    id: UUID
+    kullanici_adi: Optional[str]
+    ad_soyad: Optional[str]
+    rol_kodu: Optional[str]
+    istasyon: str
+    yontem: str
+    yol: str
+    sonuc_kodu: int
+    sonuc: str
+    olusturma_tarihi: datetime
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class VarlikDurumuGuncelleIste(BaseModel):

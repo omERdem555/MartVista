@@ -43,10 +43,16 @@ Masa oluşturma
 Masa numarası
 Bölge
 Aktif/pasif
-QR oluşturma
+QR masa bağlantısı için masa kaydı kullanılır; QR görseli oluşturma/çıktı alma arayüzü henüz eklenmemiştir.
 
 Personel
 Kullanıcı oluşturma
 Rol atama
 Kullanıcı pasifleştirme
 Yetki yönetimi
+
+Ürün görselleri PNG, JPEG veya WebP biçiminde yerel depoya yüklenebilir ve kaldırılabilir.
+Sistem etkinlik günlüklerini yalnızca YONETICI rolü görüntüleyebilir.
+
+Not: Yöneticiye ait değiştirilebilir sistem ayarları henüz tanımlanmadığından
+bu kapsamda ayar ekranı bulunmamaktadır.

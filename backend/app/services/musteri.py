@@ -6,11 +6,14 @@ from decimal import Decimal
 from typing import Optional
 from uuid import UUID
 
+from sqlalchemy import select
+
 from app.core.exceptions import AppException
 from app.models import (
     Cart,
     CartItem,
     Category,
+    HesapIstegi,
     MasaAcilmaIstegi,
     MasaOturumu,
     MusteriOturumu,
@@ -164,6 +167,7 @@ class MusteriService:
                 "kategori_id": urun.kategori_id,
                 "ad": urun.ad,
                 "aciklama": urun.aciklama,
+                "gorsel_yolu": urun.gorsel_yolu,
                 "fiyat": urun.fiyat,
                 "secenekler": secenekleri_urunlere_gore.get(urun.id, []),
             }
@@ -344,6 +348,43 @@ class MusteriService:
         baglam: MusteriBaglami,
     ) -> list[Order]:
         return await self.repository.siparisleri_listele(baglam.oturum.id)
+
+    async def hesap_istegi_olustur(
+        self,
+        baglam: MusteriBaglami,
+    ) -> HesapIstegi:
+        sonuc = await self.session.execute(
+            select(MasaOturumu)
+            .where(
+                MasaOturumu.id == baglam.oturum.masa_oturum_id,
+                MasaOturumu.durum == "ACIK",
+            )
+            .with_for_update()
+        )
+        masa_oturumu = sonuc.scalar_one_or_none()
+        if masa_oturumu is None:
+            raise AppException("Masa oturumu açık değil.", 409)
+
+        bekleyen_sonucu = await self.session.execute(
+            select(HesapIstegi)
+            .where(
+                HesapIstegi.masa_oturumu_id == masa_oturumu.id,
+                HesapIstegi.durum == "ISTENDI",
+            )
+            .with_for_update()
+        )
+        hesap_istegi = bekleyen_sonucu.scalar_one_or_none()
+        if hesap_istegi is not None:
+            return hesap_istegi
+
+        hesap_istegi = HesapIstegi(
+            masa_oturumu_id=masa_oturumu.id,
+            talep_eden_musteri_oturum_id=baglam.oturum.id,
+            durum="ISTENDI",
+        )
+        self.session.add(hesap_istegi)
+        await self.session.flush()
+        return hesap_istegi
 
     @staticmethod
     def _sepeti_duzenlemeye_acik_dogrula(sepet: Cart) -> None:

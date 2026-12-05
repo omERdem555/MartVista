@@ -9,6 +9,9 @@ import {
   type Rol,
   type YonetimOzetleri,
 } from './api'
+import KasaOperasyonPaneli from './KasaOperasyonPaneli'
+import MudurOperasyonPaneli from './MudurOperasyonPaneli'
+import YoneticiYapilandirma from './YoneticiYapilandirma'
 import './App.css'
 
 const rolBilgileri: Record<
@@ -397,8 +400,8 @@ function LoginEkrani({
         </a>
         <div className="aside-copy">
           <p className="eyebrow">KAFE OPERASYON PLATFORMU</p>
-          <h1>Her istasyon,<br />aynı <em>ritimde.</em></h1>
-          <p>Servis, bar, mutfak ve yönetim. Günün akışı tek bir yerde.</p>
+          <h1>Her istasyon,<br />aynı <em>ritimde</em></h1>
+          <p>Servis, bar, mutfak ve yönetim. Günün akışı tek bir yerde</p>
         </div>
         <div className="aside-decoration" aria-hidden="true">
           <span>MV</span><i>✳</i><b>OPERASYON</b>
@@ -549,8 +552,8 @@ function KayitEkrani({ onLogin }: { onLogin: () => void }) {
         </a>
         <div className="aside-copy">
           <p className="eyebrow">EKİBİMİZE KATILIN</p>
-          <h1>Birlikte<br /><em>iyi işler.</em></h1>
-          <p>Bilgilerinizi ve çalışmak istediğiniz alanı iletin. Başvurunuz yönetici onayından sonra etkinleşir.</p>
+          <h1>Birlikte<br /><em>iyi işler</em></h1>
+          <p>Bilgilerinizi ve çalışmak istediğiniz alanı iletin Başvurunuz yönetici onayından sonra etkinleşir</p>
         </div>
         <div className="aside-decoration" aria-hidden="true"><span>MV</span><i>✳</i><b>EKİP BAŞVURUSU</b></div>
         <div className="aside-footer">MARTIVISTA · PERSONEL ERİŞİMİ</div>
@@ -705,7 +708,9 @@ function PersonelPaneli({
   onChangeRole,
 }: PersonelPaneliProps) {
   const bilgi = rolBilgileri[rol.kod]
-  const yonetimRolumu = rol.kod === 'YONETICI' || rol.kod === 'MUDUR'
+  const yoneticiRolumu = rol.kod === 'YONETICI'
+  const mudurRolumu = rol.kod === 'MUDUR'
+  const yonetimRolumu = yoneticiRolumu || mudurRolumu
   const hesapOnaylayabilir = rol.kod === 'YONETICI'
   const istekleriGorebilir = onayYetkiliRoller.has(rol.kod)
   const [ozet, setOzet] = useState<YonetimOzetleri | null>(null)
@@ -750,7 +755,7 @@ function PersonelPaneli({
   }, [hesapOnaylayabilir, token])
 
   useEffect(() => {
-    if (!yonetimRolumu) return
+    if (!yoneticiRolumu) return
     let iptal = false
     const zamanlayici = window.setTimeout(() => {
       void Promise.all([
@@ -788,7 +793,7 @@ function PersonelPaneli({
       iptal = true
       window.clearTimeout(zamanlayici)
     }
-  }, [token, yonetimRolumu])
+  }, [token, yoneticiRolumu])
 
   useEffect(() => {
     if (!hesapOnaylayabilir) return
@@ -1059,6 +1064,24 @@ function PersonelPaneli({
           {yonetimRolumu && (
             <a className="nav-item" href="#yonetim-ozeti"><span>◫</span>Yönetim verileri</a>
           )}
+          {yoneticiRolumu && (
+            <a className="nav-item" href="#yonetici-yapilandirma"><span>▤</span>Ürün ve masa tanımları</a>
+          )}
+          {mudurRolumu && (
+            <>
+              <a className="nav-item" href="#mudur-siparisler"><span>▣</span>Siparişler</a>
+              <a className="nav-item" href="#mudur-masalar"><span>⌂</span>Masalar</a>
+              <a className="nav-item" href="#mudur-raporlar"><span>▥</span>Gelir raporları</a>
+              <a className="nav-item" href="#mudur-personel"><span>◉</span>Personel</a>
+              <a className="nav-item" href="#mudur-etkinlikler"><span>◷</span>İşlem günlükleri</a>
+            </>
+          )}
+          {rol.kod === 'KASA' && (
+            <>
+              <a className="nav-item" href="#genel-bakis"><span>◷</span>Hesap istekleri</a>
+              <a className="nav-item" href="#kasa-masalar"><span>⌂</span>Açık masalar</a>
+            </>
+          )}
           {hesapOnaylayabilir && (
             <a className="nav-item" href="#hesap-basvurulari"><span>✓</span>Hesap başvuruları</a>
           )}
@@ -1111,7 +1134,7 @@ function PersonelPaneli({
                 <div className="banner-mark" aria-hidden="true"><span>MV</span><i>✳</i></div>
               </section>
 
-              <section className="summary-section" id="yonetim-ozeti">
+              {yoneticiRolumu && <section className="summary-section" id="yonetim-ozeti">
                 <div className="section-title-row">
                   <div><p className="eyebrow">SİSTEM DURUMU</p><h2>Yönetim özeti</h2></div>
                   <span className="read-only-badge">{rol.kod === 'YONETICI' ? 'Tam yetki' : 'Salt okunur'}</span>
@@ -1129,7 +1152,19 @@ function PersonelPaneli({
                     ? 'Kullanıcı ve rol atamalarını yönetebilir, sistem verilerini düzenleyebilirsiniz.'
                     : 'Yönetim verilerini görüntüleyebilirsiniz. Kullanıcı ve sistem değişiklikleri yönetici yetkisi gerektirir.'}</p>
                 </div>
-              </section>
+              </section>}
+
+              {yoneticiRolumu && (
+                <section className="requests-section" id="yonetici-yapilandirma">
+                  <div className="section-title-row">
+                    <div><p className="eyebrow">SİSTEM YAPILANDIRMASI</p><h2>Ürün, kategori ve masa yönetimi</h2></div>
+                    <span className="read-only-badge">Yönetici işlemleri</span>
+                  </div>
+                  <YoneticiYapilandirma token={token} />
+                </section>
+              )}
+
+              {mudurRolumu && <MudurOperasyonPaneli token={token} />}
 
               {hesapOnaylayabilir && (
                 <section className="requests-section" id="kullanici-yonetimi">
@@ -1414,7 +1449,13 @@ function PersonelPaneli({
             </section>
           )}
 
-          {!yonetimRolumu && (
+          {!yonetimRolumu && rol.kod === 'KASA' && (
+            <div id="kasa-masalar">
+              <KasaOperasyonPaneli token={token} />
+            </div>
+          )}
+
+          {!yonetimRolumu && !['KASA'].includes(rol.kod) && (
             <section className="station-coming-soon">
               <div className="coming-soon-icon">⌁</div>
               <div>
