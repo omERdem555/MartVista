@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ApiError,
   api,
   type GirisCevabi,
   type Kullanici,
+  type KayitBasvuruCevabi,
   type MasaAcmaIstegi,
   type Rol,
   type YonetimOzetleri,
@@ -64,6 +65,39 @@ function roluYoldanBul(yol: string): string | null {
   return Object.entries(rolBilgileri).find(([, bilgi]) => bilgi.yol === yol)?.[0] ?? null
 }
 
+function useDebouncedSubmit() {
+  const zamanlayici = useRef<number | null>(null)
+  const istekSuruyor = useRef(false)
+
+  useEffect(
+    () => () => {
+      if (zamanlayici.current !== null) {
+        window.clearTimeout(zamanlayici.current)
+      }
+    },
+    [],
+  )
+
+  const sirala = useCallback((gonder: () => void) => {
+    if (istekSuruyor.current) return
+    if (zamanlayici.current !== null) {
+      window.clearTimeout(zamanlayici.current)
+    }
+    zamanlayici.current = window.setTimeout(() => {
+      zamanlayici.current = null
+      if (istekSuruyor.current) return
+      istekSuruyor.current = true
+      gonder()
+    }, 350)
+  }, [])
+
+  const tamamla = useCallback(() => {
+    istekSuruyor.current = false
+  }, [])
+
+  return { sirala, tamamla }
+}
+
 function App() {
   const [yol, setYol] = useState(window.location.pathname)
   const [kullanici, setKullanici] = useState<Kullanici | null>(null)
@@ -80,6 +114,7 @@ function App() {
   )
   const [hata, setHata] = useState('')
   const [parolaGorunur, setParolaGorunur] = useState(false)
+  const girisGonderimi = useDebouncedSubmit()
 
   const gezin = useCallback((yeniYol: string, degistir = false) => {
     if (window.location.pathname !== yeniYol) {
@@ -181,10 +216,17 @@ function App() {
     return () => window.removeEventListener('popstate', konumDegisti)
   }, [aktifRol])
 
-  async function girisYap(event: FormEvent<HTMLFormElement>) {
+  function girisYap(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (girisYukleniyor) return
     setGirisYukleniyor(true)
     setHata('')
+    girisGonderimi.sirala(() => {
+      void girisIsteginiGonder()
+    })
+  }
+
+  async function girisIsteginiGonder() {
     try {
       const cevap = await api<GirisCevabi>('/kimlik/giris', {
         method: 'POST',
@@ -216,6 +258,7 @@ function App() {
       setHata(error instanceof Error ? error.message : 'Giriş yapılamadı.')
     } finally {
       setGirisYukleniyor(false)
+      girisGonderimi.tamamla()
     }
   }
 
@@ -257,6 +300,16 @@ function App() {
   }
 
   if (!kullanici || !token) {
+    if (yol === '/kayit') {
+      return (
+        <KayitEkrani
+          onLogin={() => {
+            setHata('')
+            gezin('/giris')
+          }}
+        />
+      )
+    }
     return (
       <LoginEkrani
         kullaniciAdi={kullaniciAdi}
@@ -267,6 +320,10 @@ function App() {
         setKullaniciAdi={setKullaniciAdi}
         setParola={setParola}
         setParolaGorunur={setParolaGorunur}
+        onRegister={() => {
+          setHata('')
+          gezin('/kayit')
+        }}
         onSubmit={girisYap}
       />
     )
@@ -315,6 +372,7 @@ interface LoginEkraniProps {
   setKullaniciAdi: (deger: string) => void
   setParola: (deger: string) => void
   setParolaGorunur: (gorunur: boolean) => void
+  onRegister: () => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
 }
 
@@ -327,6 +385,7 @@ function LoginEkrani({
   setKullaniciAdi,
   setParola,
   setParolaGorunur,
+  onRegister,
   onSubmit,
 }: LoginEkraniProps) {
   return (
@@ -369,6 +428,7 @@ function LoginEkrani({
                 autoComplete="username"
                 autoFocus
                 required
+                disabled={yukleniyor}
                 value={kullaniciAdi}
                 onChange={(event) => setKullaniciAdi(event.target.value)}
                 placeholder="Kullanıcı adınızı girin"
@@ -384,6 +444,7 @@ function LoginEkrani({
                 type={parolaGorunur ? 'text' : 'password'}
                 autoComplete="current-password"
                 required
+                disabled={yukleniyor}
                 value={parola}
                 onChange={(event) => setParola(event.target.value)}
                 placeholder="Parolanızı girin"
@@ -404,11 +465,165 @@ function LoginEkrani({
             </button>
           </form>
 
+            <div className="auth-switch">
+              Hesabınız yok mu?{' '}
+              <button type="button" disabled={yukleniyor} onClick={onRegister}>Hesap oluştur</button>
+            </div>
+
           <div className="account-note">
             <span className="lock-icon" aria-hidden="true">◈</span>
-            <p>Yeni hesaplar yetkili yönetici tarafından oluşturulur. Erişim için yöneticinizle iletişime geçin.</p>
+            <p>Kayıt başvuruları yetkili yönetici onayıyla etkinleşir. Onaylanmış hesabınızla giriş yapabilirsiniz.</p>
           </div>
           <p className="secure-note"><span /> Güvenli bağlantı · Yetkileriniz hesabınıza göre doğrulanır</p>
+        </div>
+      </section>
+    </main>
+  )
+}
+
+function KayitEkrani({ onLogin }: { onLogin: () => void }) {
+  const [kullaniciAdi, setKullaniciAdi] = useState('')
+  const [adSoyad, setAdSoyad] = useState('')
+  const [parola, setParola] = useState('')
+  const [parolaTekrari, setParolaTekrari] = useState('')
+  const [seciliRoller, setSeciliRoller] = useState<string[]>([])
+  const [hata, setHata] = useState('')
+  const [basvuruMesaji, setBasvuruMesaji] = useState('')
+  const [yukleniyor, setYukleniyor] = useState(false)
+  const kayitGonderimi = useDebouncedSubmit()
+
+  function kayitOl(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (yukleniyor) return
+    setHata('')
+    if (parola !== parolaTekrari) {
+      setHata('Girdiğiniz parolalar eşleşmiyor.')
+      return
+    }
+    if (seciliRoller.length === 0) {
+      setHata('En az bir çalışma alanı seçin.')
+      return
+    }
+
+    setYukleniyor(true)
+    kayitGonderimi.sirala(() => {
+      void kayitBasvurusunuGonder()
+    })
+  }
+
+  async function kayitBasvurusunuGonder() {
+    try {
+      const cevap = await api<KayitBasvuruCevabi>('/kimlik/kayit', {
+        method: 'POST',
+        body: JSON.stringify({
+          kullanici_adi: kullaniciAdi,
+          ad_soyad: adSoyad,
+          parola,
+          rol_kodlari: seciliRoller,
+        }),
+      })
+      setBasvuruMesaji(cevap.mesaj)
+      setParola('')
+      setParolaTekrari('')
+    } catch (error) {
+      setHata(error instanceof Error ? error.message : 'Kayıt başvurusu oluşturulamadı.')
+    } finally {
+      setYukleniyor(false)
+      kayitGonderimi.tamamla()
+    }
+  }
+
+  function rolDegistir(rolKodu: string, secildi: boolean) {
+    setSeciliRoller((onceki) =>
+      secildi
+        ? [...onceki, rolKodu]
+        : onceki.filter((kod) => kod !== rolKodu),
+    )
+  }
+
+  return (
+    <main className="auth-layout">
+      <section className="auth-aside">
+        <a className="brand brand-light" href="/giris" aria-label="MartıVista">
+          <span className="brand-symbol">M</span><span>MartıVista</span>
+        </a>
+        <div className="aside-copy">
+          <p className="eyebrow">EKİBİMİZE KATILIN</p>
+          <h1>Birlikte<br /><em>iyi işler.</em></h1>
+          <p>Bilgilerinizi ve çalışmak istediğiniz alanı iletin. Başvurunuz yönetici onayından sonra etkinleşir.</p>
+        </div>
+        <div className="aside-decoration" aria-hidden="true"><span>MV</span><i>✳</i><b>EKİP BAŞVURUSU</b></div>
+        <div className="aside-footer">MARTIVISTA · PERSONEL ERİŞİMİ</div>
+      </section>
+
+      <section className="auth-main">
+        <div className="login-card register-card">
+          <div className="mobile-brand"><span className="brand-symbol">M</span><span>MartıVista</span></div>
+          <p className="eyebrow">PERSONEL PORTALI</p>
+          <h2>Hesap oluşturun</h2>
+          <p className="login-intro">Başvurunuz yönetici tarafından onaylandıktan sonra giriş yapabilirsiniz.</p>
+
+          {basvuruMesaji ? (
+            <div className="registration-success" role="status">
+              <span className="success-mark">✓</span>
+              <h3>Başvurunuz alındı</h3>
+              <p>{basvuruMesaji}</p>
+              <button className="primary-button login-submit" disabled={yukleniyor} onClick={onLogin}>
+                Giriş sayfasına dön <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          ) : (
+            <>
+              {hata && <div className="form-error" role="alert">{hata}</div>}
+              <form onSubmit={kayitOl}>
+                <label htmlFor="kayit-adsoyad">Ad soyad</label>
+                <div className="input-wrap">
+                  <span aria-hidden="true">◉</span>
+                  <input id="kayit-adsoyad" autoComplete="name" required maxLength={150} disabled={yukleniyor} value={adSoyad} onChange={(event) => setAdSoyad(event.target.value)} placeholder="Adınızı ve soyadınızı girin" />
+                </div>
+
+                <label htmlFor="kayit-kullanici">Kullanıcı adı</label>
+                <div className="input-wrap">
+                  <span aria-hidden="true">＠</span>
+                  <input id="kayit-kullanici" autoComplete="username" required minLength={3} maxLength={100} disabled={yukleniyor} value={kullaniciAdi} onChange={(event) => setKullaniciAdi(event.target.value)} placeholder="Kullanıcı adınızı seçin" />
+                </div>
+
+                <label htmlFor="kayit-parola">Parola <small>(en az 12 karakter)</small></label>
+                <div className="input-wrap">
+                  <span aria-hidden="true">⌑</span>
+                  <input id="kayit-parola" type="password" autoComplete="new-password" required minLength={12} maxLength={128} disabled={yukleniyor} value={parola} onChange={(event) => setParola(event.target.value)} placeholder="Güçlü bir parola oluşturun" />
+                </div>
+
+                <label htmlFor="kayit-parola-tekrar">Parola tekrarı</label>
+                <div className="input-wrap">
+                  <span aria-hidden="true">⌑</span>
+                  <input id="kayit-parola-tekrar" type="password" autoComplete="new-password" required minLength={12} maxLength={128} disabled={yukleniyor} value={parolaTekrari} onChange={(event) => setParolaTekrari(event.target.value)} placeholder="Parolanızı tekrar girin" />
+                </div>
+
+                <fieldset className="requested-roles">
+                  <legend>Talep edilen çalışma alanı</legend>
+                  <p>Yalnızca seçtiğiniz roller yönetici onayından sonra hesabınıza açılır.</p>
+                  <div className="requested-role-grid">
+                    {['GARSON', 'BAR', 'MUTFAK', 'KASA', 'MUDUR'].map((kod) => (
+                      <label key={kod} className="requested-role">
+                        <input type="checkbox" disabled={yukleniyor} checked={seciliRoller.includes(kod)} onChange={(event) => rolDegistir(kod, event.target.checked)} />
+                        <span>{rolBilgileri[kod].baslik}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <button className="primary-button login-submit" disabled={yukleniyor}>
+                  {yukleniyor ? 'Başvuru gönderiliyor…' : 'Hesap oluştur'}
+                  {!yukleniyor && <span aria-hidden="true">→</span>}
+                </button>
+              </form>
+              <div className="auth-switch">
+                Hesabınız var mı?{' '}
+                <button type="button" disabled={yukleniyor} onClick={onLogin}>Giriş yapın</button>
+              </div>
+            </>
+          )}
         </div>
       </section>
     </main>
@@ -491,9 +706,24 @@ function PersonelPaneli({
 }: PersonelPaneliProps) {
   const bilgi = rolBilgileri[rol.kod]
   const yonetimRolumu = rol.kod === 'YONETICI' || rol.kod === 'MUDUR'
+  const hesapOnaylayabilir = rol.kod === 'YONETICI'
   const istekleriGorebilir = onayYetkiliRoller.has(rol.kod)
   const [ozet, setOzet] = useState<YonetimOzetleri | null>(null)
   const [ozetHatasi, setOzetHatasi] = useState('')
+  const [yonetilenKullanicilar, setYonetilenKullanicilar] = useState<Kullanici[]>([])
+  const [aktifRoller, setAktifRoller] = useState<Rol[]>([])
+  const [kullaniciListesiYukleniyor, setKullaniciListesiYukleniyor] = useState(true)
+  const [kullaniciYonetimHatasi, setKullaniciYonetimHatasi] = useState('')
+  const [kullaniciYonetimMesaji, setKullaniciYonetimMesaji] = useState('')
+  const [duzenlenenKullaniciId, setDuzenlenenKullaniciId] = useState<string | null>(null)
+  const [duzenlenenRoller, setDuzenlenenRoller] = useState<string[]>([])
+  const [parolasiDegistirilenId, setParolasiDegistirilenId] = useState<string | null>(null)
+  const [yeniParola, setYeniParola] = useState('')
+  const [yeniParolaTekrari, setYeniParolaTekrari] = useState('')
+  const [islemGorenKullaniciId, setIslemGorenKullaniciId] = useState<string | null>(null)
+  const [kayitBasvurulari, setKayitBasvurulari] = useState<Kullanici[]>([])
+  const [basvuruHatasi, setBasvuruHatasi] = useState('')
+  const [kararVerilenKullanici, setKararVerilenKullanici] = useState('')
   const [istekler, setIstekler] = useState<MasaAcmaIstegi[]>([])
   const [istekHatasi, setIstekHatasi] = useState('')
   const [kararVerilenIstek, setKararVerilenIstek] = useState('')
@@ -508,18 +738,32 @@ function PersonelPaneli({
     setIstekler(sonuc)
   }, [istekleriGorebilir, token])
 
+  const kayitBasvurulariniYukle = useCallback(async () => {
+    if (!hesapOnaylayabilir) return
+    const sonuc = await api<Kullanici[]>(
+      '/kullanicilar/onay-bekleyenler',
+      {},
+      token,
+    )
+    setKayitBasvurulari(sonuc)
+    setBasvuruHatasi('')
+  }, [hesapOnaylayabilir, token])
+
   useEffect(() => {
     if (!yonetimRolumu) return
     let iptal = false
     const zamanlayici = window.setTimeout(() => {
       void Promise.all([
-        api<unknown[]>('/kullanicilar', {}, token),
+        api<Kullanici[]>('/kullanicilar', {}, token),
+        api<Rol[]>('/yonetim/roller', {}, token),
         api<unknown[]>('/yonetim/kategoriler', {}, token),
         api<unknown[]>('/yonetim/urunler', {}, token),
         api<unknown[]>('/yonetim/masalar', {}, token),
       ])
-        .then(([kullanicilar, kategoriler, urunler, masalar]) => {
+        .then(([kullanicilar, roller, kategoriler, urunler, masalar]) => {
           if (iptal) return
+          setYonetilenKullanicilar(kullanicilar)
+          setAktifRoller(roller.filter((rol) => rol.aktif_mi))
           setOzet({
             kullanici: kullanicilar.length,
             kategori: kategoriler.length,
@@ -530,10 +774,14 @@ function PersonelPaneli({
         })
         .catch((error: unknown) => {
           if (!iptal) {
-            setOzetHatasi(
-              error instanceof Error ? error.message : 'Yönetim verileri alınamadı.',
-            )
+            const mesaj =
+              error instanceof Error ? error.message : 'Yönetim verileri alınamadı.'
+            setOzetHatasi(mesaj)
+            setKullaniciYonetimHatasi(mesaj)
           }
+        })
+        .finally(() => {
+          if (!iptal) setKullaniciListesiYukleniyor(false)
         })
     }, 0)
     return () => {
@@ -541,6 +789,29 @@ function PersonelPaneli({
       window.clearTimeout(zamanlayici)
     }
   }, [token, yonetimRolumu])
+
+  useEffect(() => {
+    if (!hesapOnaylayabilir) return
+    let iptal = false
+    const yukle = () => {
+      void kayitBasvurulariniYukle().catch((error: unknown) => {
+        if (!iptal) {
+          setBasvuruHatasi(
+            error instanceof Error
+              ? error.message
+              : 'Kayıt başvuruları alınamadı.',
+          )
+        }
+      })
+    }
+    const zamanlayici = window.setTimeout(yukle, 0)
+    const aralik = window.setInterval(yukle, 10000)
+    return () => {
+      iptal = true
+      window.clearTimeout(zamanlayici)
+      window.clearInterval(aralik)
+    }
+  }, [hesapOnaylayabilir, kayitBasvurulariniYukle])
 
   useEffect(() => {
     if (!istekleriGorebilir) return
@@ -582,6 +853,191 @@ function PersonelPaneli({
     }
   }
 
+  async function kullaniciBasvurusunaKararVer(
+    kullaniciId: string,
+    karar: 'ONAYLA' | 'REDDET',
+  ) {
+    if (
+      karar === 'REDDET'
+      && !window.confirm(
+        'Bu başvuruyu reddetmek istiyor musunuz? Hesap pasif kalacak ve giriş yapamayacak.',
+      )
+    ) {
+      return
+    }
+
+    setKararVerilenKullanici(kullaniciId)
+    setBasvuruHatasi('')
+    try {
+      await api(
+        `/kullanicilar/${kullaniciId}/${karar === 'ONAYLA' ? 'onayla' : 'reddet'}`,
+        { method: 'POST' },
+        token,
+      )
+      await kayitBasvurulariniYukle()
+    } catch (error) {
+      setBasvuruHatasi(
+        error instanceof Error
+          ? error.message
+          : 'Kullanıcı başvurusu sonuçlandırılamadı.',
+      )
+    } finally {
+      setKararVerilenKullanici('')
+    }
+  }
+
+  function kullaniciRolleriniDuzenle(hedef: Kullanici) {
+    if (hedef.id === kullanici.id) return
+    if (duzenlenenKullaniciId === hedef.id) {
+      setDuzenlenenKullaniciId(null)
+      return
+    }
+    const etkinRolKodlari = new Set(aktifRoller.map((rol) => rol.kod))
+    setDuzenlenenKullaniciId(hedef.id)
+    setDuzenlenenRoller(
+      hedef.roller
+        .filter((rol) => etkinRolKodlari.has(rol.kod))
+        .map((rol) => rol.kod),
+    )
+    setParolasiDegistirilenId(null)
+    setKullaniciYonetimHatasi('')
+    setKullaniciYonetimMesaji('')
+  }
+
+  async function kullaniciRolleriniKaydet(kullaniciId: string) {
+    if (duzenlenenRoller.length === 0) {
+      setKullaniciYonetimHatasi('Kullanıcıya en az bir etkin rol atanmalıdır.')
+      return
+    }
+    const hedef = yonetilenKullanicilar.find(
+      (aday) => aday.id === kullaniciId,
+    )
+    const yoneticiYetkisiEkleniyor =
+      duzenlenenRoller.includes('YONETICI')
+      && !hedef?.roller.some((rol) => rol.kod === 'YONETICI')
+    if (
+      yoneticiYetkisiEkleniyor
+      && !window.confirm(
+        'Bu kullanıcıya tam yönetici yetkisi verilecek. Devam etmek istiyor musunuz?',
+      )
+    ) {
+      return
+    }
+
+    setIslemGorenKullaniciId(kullaniciId)
+    setKullaniciYonetimHatasi('')
+    setKullaniciYonetimMesaji('')
+    try {
+      const guncelKullanici = await api<Kullanici>(
+        `/kullanicilar/${kullaniciId}/roller`,
+        {
+          method: 'PUT',
+          body: JSON.stringify({ rol_kodlari: duzenlenenRoller }),
+        },
+        token,
+      )
+      setYonetilenKullanicilar((onceki) =>
+        onceki.map((aday) => aday.id === kullaniciId ? guncelKullanici : aday),
+      )
+      setDuzenlenenKullaniciId(null)
+      setKullaniciYonetimMesaji('Kullanıcı rolleri güncellendi.')
+    } catch (error) {
+      setKullaniciYonetimHatasi(
+        error instanceof Error ? error.message : 'Kullanıcı rolleri güncellenemedi.',
+      )
+    } finally {
+      setIslemGorenKullaniciId(null)
+    }
+  }
+
+  async function kullaniciParolasiniKaydet(kullaniciId: string) {
+    if (yeniParola.length < 12) {
+      setKullaniciYonetimHatasi('Yeni parola en az 12 karakter olmalıdır.')
+      return
+    }
+    if (yeniParola !== yeniParolaTekrari) {
+      setKullaniciYonetimHatasi('Girdiğiniz parolalar eşleşmiyor.')
+      return
+    }
+
+    setIslemGorenKullaniciId(kullaniciId)
+    setKullaniciYonetimHatasi('')
+    setKullaniciYonetimMesaji('')
+    try {
+      const guncelKullanici = await api<Kullanici>(
+        `/kullanicilar/${kullaniciId}/parola`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ parola: yeniParola }),
+        },
+        token,
+      )
+      setYonetilenKullanicilar((onceki) =>
+        onceki.map((aday) => aday.id === kullaniciId ? guncelKullanici : aday),
+      )
+      setParolasiDegistirilenId(null)
+      setYeniParola('')
+      setYeniParolaTekrari('')
+      setKullaniciYonetimMesaji('Kullanıcı parolası güncellendi.')
+    } catch (error) {
+      setKullaniciYonetimHatasi(
+        error instanceof Error ? error.message : 'Kullanıcı parolası güncellenemedi.',
+      )
+    } finally {
+      setIslemGorenKullaniciId(null)
+    }
+  }
+
+  function parolaFormunuAc(kullaniciId: string) {
+    if (parolasiDegistirilenId === kullaniciId) {
+      setParolasiDegistirilenId(null)
+      setYeniParola('')
+      setYeniParolaTekrari('')
+      return
+    }
+    setParolasiDegistirilenId(kullaniciId)
+    setDuzenlenenKullaniciId(null)
+    setYeniParola('')
+    setYeniParolaTekrari('')
+    setKullaniciYonetimHatasi('')
+    setKullaniciYonetimMesaji('')
+  }
+
+  async function yonetilenKullaniciyiSil(hedef: Kullanici) {
+    if (hedef.id === kullanici.id) return
+    const onay = window.confirm(
+      `${hedef.ad_soyad} hesabı silinsin mi? Hesap arşivlenir, giriş yapamaz ve kullanıcı adı yeniden kullanılamaz.`,
+    )
+    if (!onay) return
+
+    setIslemGorenKullaniciId(hedef.id)
+    setKullaniciYonetimHatasi('')
+    setKullaniciYonetimMesaji('')
+    try {
+      await api(
+        `/kullanicilar/${hedef.id}`,
+        { method: 'DELETE' },
+        token,
+      )
+      setYonetilenKullanicilar((onceki) =>
+        onceki.filter((aday) => aday.id !== hedef.id),
+      )
+      setKullaniciYonetimMesaji(`${hedef.ad_soyad} hesabı arşivlendi.`)
+      setDuzenlenenKullaniciId(null)
+      setParolasiDegistirilenId(null)
+    } catch (error) {
+      setKullaniciYonetimHatasi(
+        error instanceof Error ? error.message : 'Kullanıcı hesabı silinemedi.',
+      )
+    } finally {
+      setIslemGorenKullaniciId(null)
+    }
+  }
+
+  const yonetilebilenKullanicilar = yonetilenKullanicilar.filter(
+    (aday) => !aday.onay_bekliyor,
+  )
+
   return (
     <main className="staff-shell">
       <aside className="sidebar">
@@ -602,6 +1058,12 @@ function PersonelPaneli({
           )}
           {yonetimRolumu && (
             <a className="nav-item" href="#yonetim-ozeti"><span>◫</span>Yönetim verileri</a>
+          )}
+          {hesapOnaylayabilir && (
+            <a className="nav-item" href="#hesap-basvurulari"><span>✓</span>Hesap başvuruları</a>
+          )}
+          {hesapOnaylayabilir && (
+            <a className="nav-item" href="#kullanici-yonetimi"><span>◉</span>Kullanıcı yönetimi</a>
           )}
         </nav>
         <div className="sidebar-bottom">
@@ -668,6 +1130,236 @@ function PersonelPaneli({
                     : 'Yönetim verilerini görüntüleyebilirsiniz. Kullanıcı ve sistem değişiklikleri yönetici yetkisi gerektirir.'}</p>
                 </div>
               </section>
+
+              {hesapOnaylayabilir && (
+                <section className="requests-section" id="kullanici-yonetimi">
+                  <div className="section-title-row">
+                    <div>
+                      <p className="eyebrow">HESAP VE YETKİLER</p>
+                      <h2>Kullanıcı yönetimi</h2>
+                    </div>
+                    <span className="read-only-badge">Yönetici işlemleri</span>
+                  </div>
+                  {kullaniciYonetimHatasi && (
+                    <div className="inline-alert" role="alert">{kullaniciYonetimHatasi}</div>
+                  )}
+                  {kullaniciYonetimMesaji && (
+                    <div className="management-success" role="status">{kullaniciYonetimMesaji}</div>
+                  )}
+                  {kullaniciListesiYukleniyor ? (
+                    <div className="empty-panel"><p>Kullanıcı hesapları yükleniyor…</p></div>
+                  ) : yonetilebilenKullanicilar.length ? (
+                    <div className="account-admin-list">
+                      {yonetilebilenKullanicilar.map((hedef) => {
+                        const kendiHesabi = hedef.id === kullanici.id
+                        const islemde = islemGorenKullaniciId === hedef.id
+                        return (
+                          <article className="account-admin-card" key={hedef.id}>
+                            <div className="account-admin-heading">
+                              <div className="request-info">
+                                <strong>{hedef.ad_soyad}</strong>
+                                <span>@{hedef.kullanici_adi}</span>
+                              </div>
+                              <span className={hedef.aktif_mi ? 'account-status active' : 'account-status inactive'}>
+                                {hedef.aktif_mi ? 'Etkin' : 'Pasif'}
+                              </span>
+                            </div>
+                            <div className="requested-role-tags">
+                              {hedef.roller.map((atananRol) => (
+                                <span key={atananRol.kod}>
+                                  {rolBilgileri[atananRol.kod]?.baslik ?? atananRol.ad}
+                                </span>
+                              ))}
+                            </div>
+                            <div className="account-admin-actions">
+                              <button
+                                className="outline-button"
+                                type="button"
+                                disabled={kendiHesabi || Boolean(islemGorenKullaniciId)}
+                                title={kendiHesabi ? 'Kendi hesabınızın rollerini bu panelden değiştiremezsiniz.' : undefined}
+                                onClick={() => kullaniciRolleriniDuzenle(hedef)}
+                              >
+                                Rolleri düzenle
+                              </button>
+                              <button
+                                className="outline-button"
+                                type="button"
+                                disabled={Boolean(islemGorenKullaniciId)}
+                                onClick={() => parolaFormunuAc(hedef.id)}
+                              >
+                                Şifre belirle
+                              </button>
+                              <button
+                                className="reject-button"
+                                type="button"
+                                disabled={kendiHesabi || Boolean(islemGorenKullaniciId)}
+                                title={kendiHesabi ? 'Kendi hesabınızı silemezsiniz.' : undefined}
+                                onClick={() => void yonetilenKullaniciyiSil(hedef)}
+                              >
+                                Hesabı sil
+                              </button>
+                            </div>
+                            {duzenlenenKullaniciId === hedef.id && (
+                              <form
+                                className="account-admin-form"
+                                onSubmit={(event) => {
+                                  event.preventDefault()
+                                  void kullaniciRolleriniKaydet(hedef.id)
+                                }}
+                              >
+                                <fieldset className="requested-roles">
+                                  <legend>Atanacak roller</legend>
+                                  {aktifRoller.length ? (
+                                    <div className="requested-role-grid">
+                                      {aktifRoller.map((atanabilirRol) => (
+                                        <label className="requested-role" key={atanabilirRol.kod}>
+                                          <input
+                                            type="checkbox"
+                                            checked={duzenlenenRoller.includes(atanabilirRol.kod)}
+                                            disabled={Boolean(islemGorenKullaniciId)}
+                                            onChange={(event) => {
+                                              setDuzenlenenRoller((onceki) =>
+                                                event.target.checked
+                                                  ? [...onceki, atanabilirRol.kod]
+                                                  : onceki.filter((kod) => kod !== atanabilirRol.kod),
+                                              )
+                                            }}
+                                          />
+                                          <span>{rolBilgileri[atanabilirRol.kod]?.baslik ?? atanabilirRol.ad}</span>
+                                        </label>
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    <p>Atanabilecek etkin rol bulunamadı.</p>
+                                  )}
+                                </fieldset>
+                                <div className="account-admin-actions">
+                                  <button className="approve-button" type="submit" disabled={Boolean(islemGorenKullaniciId) || !duzenlenenRoller.length}>
+                                    {islemde ? 'Kaydediliyor…' : 'Rolleri kaydet'}
+                                  </button>
+                                  <button className="outline-button" type="button" disabled={Boolean(islemGorenKullaniciId)} onClick={() => setDuzenlenenKullaniciId(null)}>
+                                    Vazgeç
+                                  </button>
+                                </div>
+                              </form>
+                            )}
+                            {parolasiDegistirilenId === hedef.id && (
+                              <form
+                                className="account-admin-form password-admin-form"
+                                onSubmit={(event) => {
+                                  event.preventDefault()
+                                  void kullaniciParolasiniKaydet(hedef.id)
+                                }}
+                              >
+                                <label>
+                                  Yeni şifre
+                                  <input
+                                    type="password"
+                                    autoComplete="new-password"
+                                    minLength={12}
+                                    maxLength={128}
+                                    required
+                                    disabled={Boolean(islemGorenKullaniciId)}
+                                    value={yeniParola}
+                                    onChange={(event) => setYeniParola(event.target.value)}
+                                  />
+                                </label>
+                                <label>
+                                  Yeni şifre tekrarı
+                                  <input
+                                    type="password"
+                                    autoComplete="new-password"
+                                    minLength={12}
+                                    maxLength={128}
+                                    required
+                                    disabled={Boolean(islemGorenKullaniciId)}
+                                    value={yeniParolaTekrari}
+                                    onChange={(event) => setYeniParolaTekrari(event.target.value)}
+                                  />
+                                </label>
+                                <div className="account-admin-actions">
+                                  <button className="approve-button" type="submit" disabled={Boolean(islemGorenKullaniciId)}>
+                                    {islemde ? 'Kaydediliyor…' : 'Şifreyi kaydet'}
+                                  </button>
+                                  <button className="outline-button" type="button" disabled={Boolean(islemGorenKullaniciId)} onClick={() => parolaFormunuAc(hedef.id)}>
+                                    Vazgeç
+                                  </button>
+                                </div>
+                              </form>
+                            )}
+                          </article>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <div className="empty-panel">
+                      <span>◉</span><strong>Yönetilecek kullanıcı yok</strong>
+                      <p>Onaylanan hesaplar burada listelenir.</p>
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {hesapOnaylayabilir && (
+                <section className="requests-section" id="hesap-basvurulari">
+                  <div className="section-title-row">
+                    <div>
+                      <p className="eyebrow">PERSONEL ERİŞİMİ</p>
+                      <h2>Onay bekleyen hesap başvuruları</h2>
+                    </div>
+                    <span className="live-badge"><i /> Canlı</span>
+                  </div>
+                  {basvuruHatasi && <div className="inline-alert" role="alert">{basvuruHatasi}</div>}
+                  {kayitBasvurulari.length ? (
+                    <div className="request-list">
+                      {kayitBasvurulari.map((basvuru) => (
+                        <article className="request-row account-request-row" key={basvuru.id}>
+                          <div className="table-icon">◎</div>
+                          <div className="request-info">
+                            <strong>{basvuru.ad_soyad}</strong>
+                            <span>@{basvuru.kullanici_adi}</span>
+                          </div>
+                          <div className="requested-role-tags">
+                            {basvuru.roller.map((atananRol) => (
+                              <span key={atananRol.kod}>
+                                {rolBilgileri[atananRol.kod]?.baslik ?? atananRol.ad}
+                              </span>
+                            ))}
+                          </div>
+                          <span className="pending-badge">Onay bekliyor</span>
+                          <div className="request-actions">
+                            <button
+                              className="approve-button"
+                              disabled={kararVerilenKullanici === basvuru.id}
+                              onClick={() => void kullaniciBasvurusunaKararVer(basvuru.id, 'ONAYLA')}
+                            >
+                              {kararVerilenKullanici === basvuru.id ? 'İşleniyor…' : 'Onayla'}
+                            </button>
+                            <button
+                              className="reject-button"
+                              disabled={kararVerilenKullanici === basvuru.id}
+                              onClick={() => void kullaniciBasvurusunaKararVer(basvuru.id, 'REDDET')}
+                            >
+                              {kararVerilenKullanici === basvuru.id ? 'İşleniyor…' : 'Reddet'}
+                            </button>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="empty-panel">
+                      <span>✓</span><strong>Bekleyen hesap başvurusu yok</strong>
+                      <p>Yeni başvurular bu alanda görüntülenir.</p>
+                    </div>
+                  )}
+                  {hesapOnaylayabilir && (
+                    <p className="approval-note">
+                      Onayladığınızda kullanıcı talep ettiği rollerle giriş yapabilir. Yönetici rolü kayıt başvurusuyla talep edilemez.
+                      Reddedilen başvurular pasif kalır ve bekleyenler listesinden kaldırılır.
+                    </p>
+                  )}
+                </section>
+              )}
             </>
           ) : (
             <section className="station-banner">

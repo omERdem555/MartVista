@@ -29,6 +29,11 @@ class Kullanici(
         nullable=False,
         server_default="true",
     )
+    onay_bekliyor: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        server_default="false",
+    )
 
     roller: Mapped[list["Rol"]] = relationship(
         "Rol",

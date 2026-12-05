@@ -135,6 +135,7 @@ CREATE TABLE kullanicilar (
     parola_hash VARCHAR(255) NOT NULL,
     ad_soyad VARCHAR(150) NOT NULL,
     aktif_mi BOOLEAN NOT NULL DEFAULT TRUE,
+    onay_bekliyor BOOLEAN NOT NULL DEFAULT FALSE,
     silinme_tarihi TIMESTAMPTZ,
     olusturma_tarihi TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     guncelleme_tarihi TIMESTAMPTZ NOT NULL DEFAULT NOW()

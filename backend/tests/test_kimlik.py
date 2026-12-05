@@ -57,6 +57,15 @@ async def test_last_active_admin_cannot_be_demoted() -> None:
             assert _kullanici_id is not None
             return yonetici
 
+        async def yonetim_icin_getir(
+            self,
+            _kullanici_id,
+            kilitle=False,
+        ):
+            assert _kullanici_id is not None
+            assert kilitle is True
+            return yonetici
+
         async def rol_kodlariyla_getir(self, _rol_kodlari):
             assert "GARSON" in _rol_kodlari
             return [garson_rolu]
@@ -285,6 +294,300 @@ async def test_login_kullanici_bilgisi_ve_yonetici_yetkisi() -> None:
                 assert yeni_kullanici.status_code == 201
                 assert yeni_kullanici.json()["kullanici_adi"].islower()
                 assert yeni_kullanici.json()["roller"][0]["kod"] == "BAR"
+    finally:
+        app.dependency_overrides.pop(get_db_session, None)
+        await transaction.rollback()
+        await connection.close()
+        await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_public_registration_waits_for_admin_approval() -> None:
+    engine = create_async_engine(
+        get_settings().database_url,
+        pool_pre_ping=True,
+    )
+    connection = await engine.connect()
+    transaction = await connection.begin()
+    session_factory = async_sessionmaker(
+        bind=connection,
+        expire_on_commit=False,
+        join_transaction_mode="create_savepoint",
+    )
+    try:
+        async with session_factory() as session:
+            admin_role = await session.scalar(
+                select(Rol).where(Rol.kod == "YONETICI")
+            )
+            garson_role = await session.scalar(
+                select(Rol).where(Rol.kod == "GARSON")
+            )
+            bar_role = await session.scalar(
+                select(Rol).where(Rol.kod == "BAR")
+            )
+            kasa_role = await session.scalar(
+                select(Rol).where(Rol.kod == "KASA")
+            )
+            assert admin_role is not None
+            assert garson_role is not None
+            assert bar_role is not None
+            assert kasa_role is not None
+            admin = Kullanici(
+                kullanici_adi=f"approval-admin-{uuid4().hex[:8]}",
+                ad_soyad="Onay Yöneticisi",
+                parola_hash=parola_hashle("Yonetici-Parolasi-123!"),
+                roller=[admin_role],
+            )
+            session.add(admin)
+            await session.flush()
+
+            async def override_get_db_session():
+                yield session
+
+            app.dependency_overrides[get_db_session] = override_get_db_session
+            transport = ASGITransport(app=app)
+            async with AsyncClient(
+                transport=transport,
+                base_url="http://test",
+            ) as client:
+                kullanici_adi = f"basvuru-{uuid4().hex[:10]}"
+                kayit = await client.post(
+                    "/api/kimlik/kayit",
+                    json={
+                        "kullanici_adi": kullanici_adi,
+                        "ad_soyad": "Yeni Personel",
+                        "parola": "Personel-Parolasi-123!",
+                        "rol_kodlari": ["GARSON", "BAR"],
+                    },
+                )
+                assert kayit.status_code == 202
+                assert "yönetici tarafından onaylandıktan sonra" in (
+                    kayit.json()["mesaj"]
+                )
+                reddedilecek_kullanici_adi = f"reddet-{uuid4().hex[:10]}"
+                reddedilecek_kayit = await client.post(
+                    "/api/kimlik/kayit",
+                    json={
+                        "kullanici_adi": reddedilecek_kullanici_adi,
+                        "ad_soyad": "Reddedilecek Personel",
+                        "parola": "Personel-Parolasi-123!",
+                        "rol_kodlari": ["KASA"],
+                    },
+                )
+                assert reddedilecek_kayit.status_code == 202
+
+                basvurular = await client.get(
+                    "/api/kullanicilar/onay-bekleyenler",
+                )
+                assert basvurular.status_code == 401
+
+                reddedilen_yonetici_basvurusu = await client.post(
+                    "/api/kimlik/kayit",
+                    json={
+                        "kullanici_adi": f"admin-self-{uuid4().hex[:8]}",
+                        "ad_soyad": "Yetki İsteyen",
+                        "parola": "Personel-Parolasi-123!",
+                        "rol_kodlari": ["YONETICI"],
+                    },
+                )
+                assert reddedilen_yonetici_basvurusu.status_code == 422
+
+                giris_oncesi_onay = await client.post(
+                    "/api/kimlik/giris",
+                    json={
+                        "kullanici_adi": kullanici_adi,
+                        "parola": "Personel-Parolasi-123!",
+                    },
+                )
+                assert giris_oncesi_onay.status_code == 401
+
+                admin_girisi = await client.post(
+                    "/api/kimlik/giris",
+                    json={
+                        "kullanici_adi": admin.kullanici_adi,
+                        "parola": "Yonetici-Parolasi-123!",
+                    },
+                )
+                assert admin_girisi.status_code == 200
+                admin_token = admin_girisi.json()["erisim_tokeni"]
+                admin_headers = {
+                    "Authorization": f"Bearer {admin_token}",
+                }
+
+                basvurular = await client.get(
+                    "/api/kullanicilar/onay-bekleyenler",
+                    headers=admin_headers,
+                )
+                assert basvurular.status_code == 200
+                assert len(basvurular.json()) == 2
+                basvuru = next(
+                    basvuru
+                    for basvuru in basvurular.json()
+                    if basvuru["kullanici_adi"] == kullanici_adi
+                )
+                reddedilecek_basvuru = next(
+                    basvuru
+                    for basvuru in basvurular.json()
+                    if basvuru["kullanici_adi"] == reddedilecek_kullanici_adi
+                )
+                assert basvuru["kullanici_adi"] == kullanici_adi
+                assert basvuru["aktif_mi"] is False
+                assert basvuru["onay_bekliyor"] is True
+                assert {
+                    rol["kod"] for rol in basvuru["roller"]
+                } == {"GARSON", "BAR"}
+
+                onaysiz = Kullanici(
+                    kullanici_adi=f"nonadmin-{uuid4().hex[:8]}",
+                    ad_soyad="Yetkisiz Onay",
+                    parola_hash=parola_hashle("Garson-Parolasi-123!"),
+                    roller=[garson_role],
+                )
+                session.add(onaysiz)
+                await session.flush()
+                nonadmin_girisi = await client.post(
+                    "/api/kimlik/giris",
+                    json={
+                        "kullanici_adi": onaysiz.kullanici_adi,
+                        "parola": "Garson-Parolasi-123!",
+                    },
+                )
+                assert nonadmin_girisi.status_code == 200
+                nonadmin_headers = {
+                    "Authorization": (
+                        f"Bearer {nonadmin_girisi.json()['erisim_tokeni']}"
+                    ),
+                }
+                yetkisiz_onay = await client.post(
+                    f"/api/kullanicilar/{basvuru['id']}/onayla",
+                    headers=nonadmin_headers,
+                )
+                assert yetkisiz_onay.status_code == 403
+                yetkisiz_red = await client.post(
+                    f"/api/kullanicilar/{reddedilecek_basvuru['id']}/reddet",
+                    headers=nonadmin_headers,
+                )
+                assert yetkisiz_red.status_code == 403
+                yetkisiz_parola = await client.patch(
+                    f"/api/kullanicilar/{basvuru['id']}/parola",
+                    headers=nonadmin_headers,
+                    json={"parola": "Yeni-Parola-123!"},
+                )
+                assert yetkisiz_parola.status_code == 403
+                yetkisiz_silme = await client.delete(
+                    f"/api/kullanicilar/{basvuru['id']}",
+                    headers=nonadmin_headers,
+                )
+                assert yetkisiz_silme.status_code == 403
+                kisa_parola = await client.patch(
+                    f"/api/kullanicilar/{basvuru['id']}/parola",
+                    headers=admin_headers,
+                    json={"parola": "Kisa-123!"},
+                )
+                assert kisa_parola.status_code == 422
+
+                onay = await client.post(
+                    f"/api/kullanicilar/{basvuru['id']}/onayla",
+                    headers=admin_headers,
+                )
+                assert onay.status_code == 200
+                assert onay.json()["aktif_mi"] is True
+                assert onay.json()["onay_bekliyor"] is False
+
+                giris_sonrasi_onay = await client.post(
+                    "/api/kimlik/giris",
+                    json={
+                        "kullanici_adi": kullanici_adi,
+                        "parola": "Personel-Parolasi-123!",
+                    },
+                )
+                assert giris_sonrasi_onay.status_code == 200
+
+                rol_guncelleme = await client.put(
+                    f"/api/kullanicilar/{basvuru['id']}/roller",
+                    headers=admin_headers,
+                    json={"rol_kodlari": ["KASA"]},
+                )
+                assert rol_guncelleme.status_code == 200
+                assert {
+                    rol["kod"] for rol in rol_guncelleme.json()["roller"]
+                } == {"KASA"}
+
+                parola_guncelleme = await client.patch(
+                    f"/api/kullanicilar/{basvuru['id']}/parola",
+                    headers=admin_headers,
+                    json={"parola": "Yeni-Personel-Parolasi-123!"},
+                )
+                assert parola_guncelleme.status_code == 200
+                assert "parola_hash" not in parola_guncelleme.json()
+                eski_parola_girisi = await client.post(
+                    "/api/kimlik/giris",
+                    json={
+                        "kullanici_adi": kullanici_adi,
+                        "parola": "Personel-Parolasi-123!",
+                    },
+                )
+                assert eski_parola_girisi.status_code == 401
+                yeni_parola_girisi = await client.post(
+                    "/api/kimlik/giris",
+                    json={
+                        "kullanici_adi": kullanici_adi,
+                        "parola": "Yeni-Personel-Parolasi-123!",
+                    },
+                )
+                assert yeni_parola_girisi.status_code == 200
+
+                kendi_hesabini_silme = await client.delete(
+                    f"/api/kullanicilar/{admin.id}",
+                    headers=admin_headers,
+                )
+                assert kendi_hesabini_silme.status_code == 409
+                silme = await client.delete(
+                    f"/api/kullanicilar/{basvuru['id']}",
+                    headers=admin_headers,
+                )
+                assert silme.status_code == 204
+                silinen_hesap_girisi = await client.post(
+                    "/api/kimlik/giris",
+                    json={
+                        "kullanici_adi": kullanici_adi,
+                        "parola": "Yeni-Personel-Parolasi-123!",
+                    },
+                )
+                assert silinen_hesap_girisi.status_code == 401
+                kullanicilar = await client.get(
+                    "/api/kullanicilar",
+                    headers=admin_headers,
+                )
+                assert kullanicilar.status_code == 200
+                assert all(
+                    kullanici["id"] != basvuru["id"]
+                    for kullanici in kullanicilar.json()
+                )
+
+                red = await client.post(
+                    f"/api/kullanicilar/{reddedilecek_basvuru['id']}/reddet",
+                    headers=admin_headers,
+                )
+                assert red.status_code == 200
+                assert red.json()["aktif_mi"] is False
+                assert red.json()["onay_bekliyor"] is False
+
+                giris_sonrasi_red = await client.post(
+                    "/api/kimlik/giris",
+                    json={
+                        "kullanici_adi": reddedilecek_kullanici_adi,
+                        "parola": "Personel-Parolasi-123!",
+                    },
+                )
+                assert giris_sonrasi_red.status_code == 401
+
+                basvurular = await client.get(
+                    "/api/kullanicilar/onay-bekleyenler",
+                    headers=admin_headers,
+                )
+                assert basvurular.status_code == 200
+                assert basvurular.json() == []
     finally:
         app.dependency_overrides.pop(get_db_session, None)
         await transaction.rollback()

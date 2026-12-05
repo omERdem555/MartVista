@@ -9,6 +9,7 @@ export interface Kullanici {
   kullanici_adi: string
   ad_soyad: string
   aktif_mi: boolean
+  onay_bekliyor: boolean
   roller: Rol[]
 }
 
@@ -16,6 +17,10 @@ export interface GirisCevabi {
   erisim_tokeni: string
   token_turu: 'bearer'
   gecerlilik_suresi_saniye: number
+}
+
+export interface KayitBasvuruCevabi {
+  mesaj: string
 }
 
 export interface MasaAcmaIstegi {

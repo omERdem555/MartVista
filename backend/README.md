@@ -39,11 +39,28 @@ sunucuda saklanmadığından çıkış belirteci süresi dolana kadar iptal edil
 ### Uç noktalar
 
 - `POST /api/kimlik/giris`: `kullanici_adi` ve `parola` ile bearer token alır.
+- `POST /api/kimlik/kayit`: personel kayıt başvurusu alır. Seçilen roller
+  GARSON, BAR, MUTFAK, KASA veya MUDUR ile sınırlıdır; başvuru hesabı pasif
+  oluşturulur ve yönetici onayı olmadan giriş yapamaz. Yönetici başvuruyu
+  reddederse hesap pasif kalır ve bekleyen başvurular listesinden çıkar.
 - `GET /api/kimlik/ben`: token sahibinin hesabını ve rollerini döndürür.
 - `GET /api/kullanicilar`: `YONETICI` veya `MUDUR` rolü.
+- `GET /api/kullanicilar/onay-bekleyenler`: yalnızca `YONETICI` bekleyen
+  personel başvurularını görüntüler.
+- `POST /api/kullanicilar/{id}/onayla`: yalnızca `YONETICI` başvuruyu
+  etkinleştirir.
+- `POST /api/kullanicilar/{id}/reddet`: yalnızca `YONETICI` başvuruyu
+  reddeder; kullanıcı etkinleştirilmez.
 - `POST /api/kullanicilar`: yönetici yeni kullanıcı ve rol atar; parola en az
   12 karakter olmalıdır.
-- `PUT /api/kullanicilar/{id}/roller`: yönetici kullanıcının rollerini değiştirir.
+- `PUT /api/kullanicilar/{id}/roller`: yalnızca `YONETICI` kullanıcının etkin
+  rollerini değiştirir. En az bir etkin rol atanmalıdır; son etkin yönetici
+  rolü kaldırılamaz.
+- `PATCH /api/kullanicilar/{id}/parola`: yalnızca `YONETICI` kullanıcıya en az
+  12 karakterli yeni parola belirler.
+- `DELETE /api/kullanicilar/{id}`: yalnızca `YONETICI` hesabı arşivler,
+  girişini kapatır ve kullanıcı listesinden kaldırır. Yönetici kendi hesabını
+  silemez. Kullanıcı adı tekrar kullanılamaz.
 - `PATCH /api/yonetim/kullanicilar/{id}/durum`: yönetici hesabı etkinleştirir
   veya devre dışı bırakır; son etkin yönetici devre dışı bırakılamaz.
 
@@ -82,6 +99,25 @@ Müşteri oturumu anahtarı 12 saat geçerlidir ve veritabanında yalnızca SHA-
 klasörü personel girişi ve rol bazlı çalışma alanlarına ayrılmıştır. Sipariş,
 bar, mutfak ve kasa operasyon uçları henüz tamamlanmadığından bu ekranlar
 hazırlık durumunu gösterir.
+
+Kayıt başvuruları `a187c9e64d20` migration'ıyla eklenen
+`kullanicilar.onay_bekliyor` alanıyla takip edilir. Yönetici portalındaki hesap
+başvuruları bölümü bu başvuruları gösterir; onay kullanıcıyı etkinleştirir,
+reddetme ise pasif tutup bekleyenler listesinden çıkarır.
+Yönetici panelindeki kullanıcı yönetimi alanından hesap rolleri düzenlenebilir,
+parola sıfırlanabilir veya hesap arşivlenebilir. Arşivlenen kayıtlar veritabanında
+korunur ancak kullanıcı listesinde gösterilmez ve giriş yapamaz. Parola
+sıfırlaması mevcut JWT oturumlarını sonlandırmaz; bu belirteçler en fazla
+`AUTH_ACCESS_TOKEN_MINUTES` süresi kadar geçerli kalır.
+
+Giriş uç noktası IP başına dakikada en fazla 5 başarısız isteğe, kayıt uç
+noktası IP başına saatte en fazla 5 isteğe izin verir. Sınır aşıldığında API
+`429` ve `Retry-After` yanıtı verir. Sayaçlar bellekte ve uygulama süreci
+başına tutulur; birden fazla backend worker'ı/örneği çalıştırılan dağıtımlarda
+ortak sayaç için Redis veya benzeri paylaşımlı bir rate-limit deposu
+kullanılmalıdır. Frontend giriş ve kayıt formları 350 ms debounce uygular ve
+istek sürerken yinelenen gönderimi engeller; frontend koruması backend rate
+limitinin yerine geçmez.
 
 `YONETICI` sistem yöneticisidir; `MUDUR` operasyon yöneticisidir. MUDUR çalışan
 listesini görebilir ancak kullanıcı oluşturamaz veya rol atayamaz. İlk yönetici

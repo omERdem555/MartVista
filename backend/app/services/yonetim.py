@@ -390,5 +390,7 @@ class YonetimService:
                 409,
             )
         kullanici.aktif_mi = aktif_mi
+        if aktif_mi:
+            kullanici.onay_bekliyor = False
         await self._flush()
         return kullanici

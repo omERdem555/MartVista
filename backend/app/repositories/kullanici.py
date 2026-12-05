@@ -58,6 +58,71 @@ class KullaniciRepository:
         )
         return list(result.scalars().all())
 
+    async def yonetim_icin_getir(
+        self,
+        kullanici_id: UUID,
+        kilitle: bool = False,
+    ) -> Optional[Kullanici]:
+        sorgu = (
+            select(Kullanici)
+            .options(selectinload(Kullanici.roller))
+            .where(
+                Kullanici.id == kullanici_id,
+                Kullanici.silinme_tarihi.is_(None),
+            )
+        )
+        if kilitle:
+            sorgu = sorgu.with_for_update()
+        result = await self.session.execute(sorgu)
+        return result.scalar_one_or_none()
+
+    async def onay_bekleyenleri_getir(self) -> list[Kullanici]:
+        result = await self.session.execute(
+            select(Kullanici)
+            .options(selectinload(Kullanici.roller))
+            .where(
+                Kullanici.onay_bekliyor.is_(True),
+                Kullanici.aktif_mi.is_(False),
+                Kullanici.silinme_tarihi.is_(None),
+            )
+            .order_by(Kullanici.kullanici_adi)
+        )
+        return list(result.scalars().all())
+
+    async def onay_bekleyeni_kilitle(
+        self,
+        kullanici_id: UUID,
+    ) -> Optional[Kullanici]:
+        result = await self.session.execute(
+            select(Kullanici)
+            .options(selectinload(Kullanici.roller))
+            .where(
+                Kullanici.id == kullanici_id,
+                Kullanici.onay_bekliyor.is_(True),
+                Kullanici.aktif_mi.is_(False),
+                Kullanici.silinme_tarihi.is_(None),
+            )
+            .with_for_update()
+        )
+        return result.scalar_one_or_none()
+
+    async def kayit_basvurusunu_kilitle(
+        self,
+        kullanici_id: UUID,
+    ) -> Optional[Kullanici]:
+        result = await self.session.execute(
+            select(Kullanici)
+            .options(selectinload(Kullanici.roller))
+            .where(
+                Kullanici.id == kullanici_id,
+                Kullanici.onay_bekliyor.is_(True),
+                Kullanici.aktif_mi.is_(False),
+                Kullanici.silinme_tarihi.is_(None),
+            )
+            .with_for_update()
+        )
+        return result.scalar_one_or_none()
+
     async def rol_kodlariyla_getir(
         self,
         rol_kodlari: set[str],

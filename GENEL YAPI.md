@@ -262,6 +262,22 @@ müşteri arayüzü şimdilik geliştirme kapsamından çıkarılmıştır. Önc
 
 - Personel girişi `POST /api/kimlik/giris` ile doğrulanır; kullanıcı ve etkin
   roller `GET /api/kimlik/ben` üzerinden alınır.
+- `/kayit` sayfası personelin izin verilen çalışma alanları için hesap başvurusu
+  oluşturmasını sağlar. Başvurular pasif hesap olarak saklanır; `YONETICI`
+  onaylamadan kullanıcı giriş yapamaz. Yönetici portalındaki hesap başvuruları
+  alanı başvuruları onaylar veya reddeder; reddedilen hesap pasif kalır ve giriş
+  yapamaz.
+- Girişte başarısız istekler IP başına dakikada 5, kayıtta IP başına saatte 5
+  istekle sınırlandırılır. Frontend formları 350 ms debounce uygular ve istek
+  sürerken tekrar gönderimi engeller. Backend rate-limit sayaçları uygulama
+  süreci belleğinde tutulur.
+- Yönetici panelindeki kullanıcı yönetimi etkin hesap rollerini değiştirir,
+  en az 12 karakterli yeni parola belirler ve hesapları arşivleyerek siler.
+  Arşivlenen hesaplar giriş yapamaz, kullanıcı listesinden kaldırılır ve
+  kullanıcı adları yeniden kullanılamaz. Parola sıfırlaması var olan JWT
+  oturumlarını süreleri dolana kadar geçersiz kılmaz.
+- Kayıt başvurusuyla `YONETICI` rolü istenemez; GARSON, BAR, MUTFAK, KASA ve
+  MUDUR rol başvuruları yönetici onayına tabidir.
 - Tek etkin rol doğrudan açılır. Birden fazla etkin rolü olan kullanıcıdan
   çalışma alanı seçmesi istenir; yalnızca kendisine atanmış roller seçilebilir.
 - `YONETICI` admin, `MUDUR` yönetim; `GARSON`, `BAR`, `MUTFAK` ve `KASA`
@@ -272,12 +288,13 @@ müşteri arayüzü şimdilik geliştirme kapsamından çıkarılmıştır. Önc
 - Sipariş, bar, mutfak ve kasa operasyon API'leri henüz tamamlanmadığından bu
   alanlar arayüzde hazırlık aşamasında gösterilir; sahte operasyon verisi
   üretilmez.
-- Yeni QR veritabanı değişiklikleri `f84d19a3b762` Alembic migration'ıyla
-  uygulanmıştır. Müşteri akışı API testleriyle; personel ekranı ise build/lint
-  ve tarayıcı smoke testiyle doğrulanmıştır.
+- QR ve kayıt onayı veritabanı değişiklikleri sırasıyla `f84d19a3b762` ve
+  `a187c9e64d20` Alembic migration'larıyla uygulanmıştır. Kayıt/onay akışı
+  backend testleriyle; personel ekranı build/lint ve tarayıcı smoke testiyle
+  doğrulanmıştır.
 
-Personel hesabı herkese açık kayıt ekranından oluşturulmaz; kullanıcı ve rol
-ataması yönetici yetkisi gerektirir. Fiziksel masa QR görseli üretme/yazdırma
+Yeni hesaplar başvuruyla oluşturulabilir; etkinleştirme ve yönetici rolü ataması
+yalnızca yönetici denetimindedir. Fiziksel masa QR görseli üretme/yazdırma
 arayüzü ile müşteri ekranı daha sonraki kapsamda ele alınacaktır.
 ---
 
