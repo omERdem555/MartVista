@@ -48,11 +48,13 @@ async def masa_detayini_getir(
 async def manuel_siparis_olustur(
     masa_oturumu_id: UUID,
     istek: GarsonSiparisYazIste,
+    kullanici: Kullanici = Depends(gerektir_roller("GARSON")),
     service: GarsonService = Depends(get_garson_service),
 ) -> dict[str, object]:
     return await service.manuel_siparis_olustur(
         masa_oturumu_id,
         istek.kalemler,
+        kullanici.id,
     )
 
 
@@ -74,9 +76,10 @@ async def siparisi_duzenle(
 )
 async def siparisi_iptal_et(
     siparis_id: UUID,
+    kullanici: Kullanici = Depends(gerektir_roller("GARSON")),
     service: GarsonService = Depends(get_garson_service),
 ) -> None:
-    await service.siparisi_iptal_et(siparis_id)
+    await service.siparisi_iptal_et(siparis_id, kullanici.id)
 
 
 @router.post(
@@ -85,9 +88,10 @@ async def siparisi_iptal_et(
 )
 async def hazir_siparisi_teslim_et(
     siparis_id: UUID,
+    kullanici: Kullanici = Depends(gerektir_roller("GARSON")),
     service: GarsonService = Depends(get_garson_service),
 ) -> dict[str, object]:
-    return await service.hazir_siparisi_teslim_et(siparis_id)
+    return await service.hazir_siparisi_teslim_et(siparis_id, kullanici.id)
 
 
 @router.get(

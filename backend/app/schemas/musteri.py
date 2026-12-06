@@ -109,18 +109,25 @@ class MusteriOturumBilgisiCevap(BaseModel):
     masa_adi: str
     sepet: SepetCevap
     hesap_istendi: bool
+    masa_toplami: Decimal
+    tahsil_edilen: Decimal
+    kalan_tutar: Decimal
 
 
 class HesapIstegiCevap(BaseModel):
     id: UUID
     durum: str
     talep_tarihi: datetime
+    masa_toplami: Decimal
+    tahsil_edilen: Decimal
+    kalan_tutar: Decimal
 
 
 class SiparisKalemiTakipCevap(BaseModel):
     id: UUID
     urun_adi: str
     birim_fiyat: Decimal
+    satir_toplami: Decimal
     adet: int
     musteri_notu: Optional[str]
     durum: str
@@ -134,5 +141,6 @@ class MusteriSiparisTakipCevap(BaseModel):
     durum: str
     musteri_degistirebilir_mi: bool
     olusturma_tarihi: datetime
+    toplam: Decimal
     kalemler: list[SiparisKalemiTakipCevap]
     degisiklik_istegi_durumu: Optional[str] = None

@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import Optional, Union
 from uuid import UUID
 
@@ -34,6 +35,27 @@ from app.services.garson import GarsonService
 
 
 router = APIRouter(prefix="/musteri", tags=["QR müşteri"])
+
+
+def _siparis_kalemi_tutari(kalem) -> Decimal:
+    secenek_toplami = sum(
+        (secenek.ek_fiyat for secenek in kalem.secenekler),
+        Decimal("0"),
+    )
+    return (kalem.birim_fiyat + secenek_toplami) * kalem.adet
+
+
+def _siparis_tutari(siparis) -> Decimal:
+    if siparis.durum == "IPTAL":
+        return Decimal("0")
+    return sum(
+        (
+            _siparis_kalemi_tutari(kalem)
+            for kalem in siparis.kalemler
+            if kalem.durum != "IPTAL"
+        ),
+        Decimal("0"),
+    )
 
 
 async def musteri_baglamini_getir(
@@ -127,12 +149,14 @@ async def mevcut_musteri_oturumunu_getir(
     service: MusteriService = Depends(get_musteri_service),
 ) -> dict[str, object]:
     masa = baglam.oturum.masa_oturumu.masa
+    hesap_ozeti = await service.masa_hesap_ozetini_getir(baglam)
     return {
         "masa_id": masa.id,
         "masa_numarasi": masa.numara,
         "masa_adi": masa.ad,
         "sepet": service.sepet_cevabini_hazirla(baglam.sepet),
         "hesap_istendi": await service.hesap_istegi_bekliyor(baglam),
+        **hesap_ozeti,
     }
 
 
@@ -231,12 +255,18 @@ async def musteri_siparislerini_listele(
                 siparis.musteri_oturum_id == baglam.oturum.id
             ),
             olusturma_tarihi=siparis.olusturma_tarihi,
+            toplam=_siparis_tutari(siparis),
             degisiklik_istegi_durumu=degisiklik_durumlari.get(siparis.id),
             kalemler=[
                 SiparisKalemiTakipCevap(
                     id=kalem.id,
                     urun_adi=kalem.urun_adi,
                     birim_fiyat=kalem.birim_fiyat,
+                    satir_toplami=(
+                        _siparis_kalemi_tutari(kalem)
+                        if siparis.durum != "IPTAL" and kalem.durum != "IPTAL"
+                        else Decimal("0")
+                    ),
                     adet=kalem.adet,
                     musteri_notu=kalem.musteri_notu,
                     durum=kalem.durum,
@@ -259,7 +289,6 @@ async def musteri_siparislerini_listele(
                     ],
                 )
                 for kalem in siparis.kalemler
-                if siparis.durum != "YENI" or kalem.durum != "IPTAL"
             ],
         )
         for siparis in siparisler
@@ -299,4 +328,5 @@ async def musteri_hesap_istegi_olustur(
         id=istek.id,
         durum=istek.durum,
         talep_tarihi=istek.talep_tarihi,
+        **(await service.masa_hesap_ozetini_getir(baglam)),
     )

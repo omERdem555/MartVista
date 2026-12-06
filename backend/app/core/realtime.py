@@ -47,11 +47,18 @@ class RealtimeHub:
         roles: set[str] | None = None,
         table_session_id: UUID | None = None,
         table_id: UUID | None = None,
+        user_ids: set[str] | None = None,
         payload: Optional[Dict[str, Any]] = None,
     ) -> None:
         message = {"type": "event", "event": event, "payload": payload or {}}
         async with self._lock:
-            if event in {"staff.access_revoked", "table.open_request.resolved"} and payload:
+            if user_ids is not None:
+                recipients = [
+                    socket
+                    for socket, (_, user_id, _, _, _) in self._connections.items()
+                    if user_id is not None and user_id in user_ids
+                ]
+            elif event in {"staff.access_revoked", "table.open_request.resolved"} and payload:
                 recipients = [
                     socket
                     for socket, (socket_roles, user_id, _, qr_token, socket_table_id) in self._connections.items()
@@ -107,6 +114,7 @@ async def publish_realtime_event(
     roles: Optional[Set[str]] = None,
     table_session_id: Optional[UUID] = None,
     table_id: Optional[UUID] = None,
+    user_ids: Optional[Set[str]] = None,
     payload: Optional[Dict[str, Any]] = None,
 ) -> None:
     """Publish a committed event and never make the HTTP write fail on delivery."""
@@ -116,6 +124,7 @@ async def publish_realtime_event(
             roles=roles,
             table_session_id=table_session_id,
             table_id=table_id,
+            user_ids=user_ids,
             payload=payload,
         )
     except Exception:

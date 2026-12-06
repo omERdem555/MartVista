@@ -308,9 +308,13 @@ class OperasyonService:
             "payment.recorded",
             roles={"KASA", "GARSON", "MUDUR"},
             table_session_id=masa_oturumu_id,
+            actor_user_id=kullanici_id,
+            actor_type="KASA",
             payload={
                 "payment_id": str(odeme.id),
                 "table_session_id": str(masa_oturumu_id),
+                "total_amount": str(siparis_toplami),
+                "paid_amount": str(tahsil_edilen + tutar),
                 "remaining_amount": str(kalan_tutar),
                 "table_closed": masa_kapandi,
             },
@@ -321,6 +325,8 @@ class OperasyonService:
                 "table.closed",
                 roles={"KASA", "GARSON", "MUDUR"},
                 table_session_id=masa_oturumu_id,
+                actor_user_id=kullanici_id,
+                actor_type="KASA",
                 payload={"table_session_id": str(masa_oturumu_id)},
             )
         return {

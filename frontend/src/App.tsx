@@ -16,6 +16,7 @@ import IstasyonPaneli from './IstasyonPaneli'
 import MudurOperasyonPaneli from './MudurOperasyonPaneli'
 import MusteriArayuzu from './MusteriArayuzu'
 import YoneticiYapilandirma from './YoneticiYapilandirma'
+import BildirimMerkezi from './BildirimMerkezi'
 import './App.css'
 
 const rolBilgileri: Record<
@@ -1352,6 +1353,7 @@ function PersonelPaneli({
         <header className="workspace-topbar">
           <div className="breadcrumb">MartıVista <span>/</span> {bilgi.baslik}</div>
           <div className="topbar-actions">
+            <BildirimMerkezi token={token} />
             <span className="connection-indicator"><i /> Güvenli oturum</span>
             {onChangeRole && (
               <button className="outline-button" onClick={onChangeRole}>Rol değiştir</button>

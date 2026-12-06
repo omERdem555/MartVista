@@ -93,6 +93,7 @@ class GarsonService:
         self,
         masa_oturumu_id: UUID,
         kalemler: list[GarsonSiparisKalemiYazIste],
+        kullanici_id: Optional[UUID] = None,
     ) -> dict[str, object]:
         oturum = await self._acik_oturumu_getir(masa_oturumu_id, kilitle=True)
         siparis = Order(
@@ -132,7 +133,9 @@ class GarsonService:
             "order.created",
             roles={"GARSON", "MUDUR", "BAR", "MUTFAK"},
             table_session_id=oturum.id,
-            payload={"order_id": str(siparis.id), "table_session_id": str(oturum.id), "source": "GARSON"},
+            actor_user_id=kullanici_id,
+            actor_type="GARSON",
+            payload={"order_id": str(siparis.id), "table_session_id": str(oturum.id), "table_id": str(oturum.masa_id), "masa_numarasi": oturum.masa.numara, "source": "GARSON"},
         )
         return self._siparis_cevabina_donustur(siparis)
 
@@ -176,7 +179,11 @@ class GarsonService:
         )
         return self._siparis_cevabina_donustur(siparis)
 
-    async def siparisi_iptal_et(self, siparis_id: UUID) -> None:
+    async def siparisi_iptal_et(
+        self,
+        siparis_id: UUID,
+        kullanici_id: Optional[UUID] = None,
+    ) -> None:
         siparis = await self._siparisi_getir(siparis_id, kilitle=True)
         if siparis.durum != "YENI":
             raise AppException(
@@ -201,12 +208,15 @@ class GarsonService:
             "order.cancelled",
             roles={"GARSON", "MUDUR", "BAR", "MUTFAK", "KASA"},
             table_session_id=siparis.masa_oturumu.id,
-            payload={"order_id": str(siparis.id), "table_session_id": str(siparis.masa_oturumu.id)},
+            actor_user_id=kullanici_id,
+            actor_type="GARSON",
+            payload={"order_id": str(siparis.id), "table_session_id": str(siparis.masa_oturumu.id), "masa_numarasi": siparis.masa_oturumu.masa.numara},
         )
 
     async def hazir_siparisi_teslim_et(
         self,
         siparis_id: UUID,
+        kullanici_id: Optional[UUID] = None,
     ) -> dict[str, object]:
         siparis = await self._siparisi_getir(siparis_id, kilitle=True)
         aktif_kalemler = [
@@ -237,6 +247,8 @@ class GarsonService:
             "order.delivered",
             roles={"GARSON", "MUDUR"},
             table_session_id=siparis.masa_oturumu.id,
+            actor_user_id=kullanici_id,
+            actor_type="GARSON",
             payload={"order_id": str(siparis.id), "table_session_id": str(siparis.masa_oturumu.id)},
         )
         return self._siparis_cevabina_donustur(siparis)
@@ -371,7 +383,8 @@ class GarsonService:
             "order.change_request.created",
             roles={"GARSON", "MUDUR", "KASA"},
             table_session_id=siparis.masa_oturumu.id,
-            payload={"order_id": str(siparis.id), "table_session_id": str(siparis.masa_oturumu.id), "request_id": str(bekleyen.id)},
+            actor_type="MUSTERI",
+            payload={"order_id": str(siparis.id), "table_session_id": str(siparis.masa_oturumu.id), "masa_numarasi": siparis.masa_oturumu.masa.numara, "request_id": str(bekleyen.id)},
         )
         return {
             "id": bekleyen.id,

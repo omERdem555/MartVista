@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Optional
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.exceptions import AppException
 from app.db.session import queue_realtime_event
@@ -18,6 +18,7 @@ from app.models import (
     MasaAcilmaIstegi,
     MasaOturumu,
     MusteriOturumu,
+    Odeme,
     Order,
     SepetKalemSecenegi,
     Table,
@@ -87,6 +88,7 @@ class MusteriService:
                 "table.open_request.created",
                 roles={"GARSON", "KASA", "MUDUR", "YONETICI"},
                 table_id=masa.id,
+                actor_type="MUSTERI",
                 payload={"request_id": str(istek.id), "table_id": str(masa.id)},
             )
         return istek, None
@@ -430,6 +432,39 @@ class MusteriService:
             baglam.oturum.masa_oturum_id,
         )
 
+    async def masa_hesap_ozetini_getir(
+        self,
+        baglam: MusteriBaglami,
+    ) -> dict[str, Decimal]:
+        siparisler = await self.siparisleri_listele(baglam)
+        masa_toplami = Decimal("0")
+        for siparis in siparisler:
+            if siparis.durum == "IPTAL":
+                continue
+            for kalem in siparis.kalemler:
+                if kalem.durum == "IPTAL":
+                    continue
+                secenek_toplami = sum(
+                    (secenek.ek_fiyat for secenek in kalem.secenekler),
+                    Decimal("0"),
+                )
+                masa_toplami += (
+                    kalem.birim_fiyat + secenek_toplami
+                ) * kalem.adet
+
+        tahsil_edilen = await self.session.scalar(
+            select(func.coalesce(func.sum(Odeme.tutar), 0)).where(
+                Odeme.masa_oturum_id == baglam.oturum.masa_oturum_id,
+                Odeme.durum == "TAMAMLANDI",
+            )
+        )
+        tahsil_edilen = Decimal(tahsil_edilen or 0)
+        return {
+            "masa_toplami": masa_toplami,
+            "tahsil_edilen": tahsil_edilen,
+            "kalan_tutar": max(Decimal("0"), masa_toplami - tahsil_edilen),
+        }
+
     async def hesap_istegi_olustur(
         self,
         baglam: MusteriBaglami,
@@ -470,6 +505,7 @@ class MusteriService:
             "bill.requested",
             roles={"KASA", "GARSON"},
             table_session_id=masa_oturumu.id,
+            actor_type="MUSTERI",
             payload={"request_id": str(hesap_istegi.id), "table_session_id": str(masa_oturumu.id)},
         )
         return hesap_istegi

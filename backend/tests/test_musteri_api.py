@@ -212,6 +212,8 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
                 )
                 assert acik_musteri_oturumu.status_code == 200
                 assert acik_musteri_oturumu.json()["hesap_istendi"] is False
+                assert Decimal(acik_musteri_oturumu.json()["masa_toplami"]) == 0
+                assert Decimal(acik_musteri_oturumu.json()["kalan_tutar"]) == 0
 
                 kullanilmis_onay = await client.post(
                     f"/api/musteri/qr/{masa.qr_token}/oturum",
@@ -294,6 +296,10 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
                     ilk_siparis_takibi["kalemler"][0]["secenekler"][0]["ad"]
                     == "Ekstra"
                 )
+                assert Decimal(ilk_siparis_takibi["toplam"]) == Decimal("29.00")
+                assert Decimal(
+                    ilk_siparis_takibi["kalemler"][0]["satir_toplami"]
+                ) == Decimal("29.00")
 
                 garson_masalari = await client.get(
                     "/api/garson/masalar",
@@ -436,6 +442,10 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
                     headers=musteri_basliklari,
                 )
                 assert hesap_istegi.status_code == 201
+                assert Decimal(hesap_istegi.json()["masa_toplami"]) > 0
+                assert Decimal(hesap_istegi.json()["kalan_tutar"]) == Decimal(
+                    hesap_istegi.json()["masa_toplami"]
+                )
                 yinelenen_hesap_istegi = await client.post(
                     "/api/musteri/hesap-istegi",
                     headers=musteri_basliklari,
@@ -450,6 +460,10 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
                     headers=musteri_basliklari,
                 )
                 assert musteri_oturumundaki_istek.json()["hesap_istendi"] is True
+                assert (
+                    musteri_oturumundaki_istek.json()["masa_toplami"]
+                    == hesap_istegi.json()["masa_toplami"]
+                )
 
                 kasa_hesap_istekleri = await client.get(
                     "/api/kasa/hesap-istekleri",
@@ -481,6 +495,14 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
                 assert tahsilat.status_code == 201
                 assert Decimal(tahsilat.json()["tutar"]) == Decimal("1.00")
                 assert tahsilat.json()["masa_kapandi"] is False
+                tahsilat_olayi = next(
+                    event for event in reversed(session.info.get("realtime_events", []))
+                    if event["event"] == "payment.recorded"
+                )
+                assert tahsilat_olayi["payload"]["paid_amount"] == "1.00"
+                assert tahsilat_olayi["payload"]["remaining_amount"] == str(
+                    tahsilat.json()["kalan_tutar"]
+                )
 
                 kasa_hesap_istekleri = await client.get(
                     "/api/kasa/hesap-istekleri",

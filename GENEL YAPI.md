@@ -406,7 +406,6 @@ Bu fazda:
 uygulanacak.
 
 ---
-
 # FAZ 13 — KASA VE TABLE ACCOUNT
 
 Masa hesabı ve ödeme operasyonu geliştirilecek.
@@ -425,9 +424,7 @@ Masa hesabı ve ödeme operasyonu geliştirilecek.
 - Audit kayıtları
 
 POS cihazının fiziksel ödeme sorumluluğu sistem dışında bırakılacak.
-
 ---
-
 # FAZ 14 — BİLDİRİM MERKEZİ
 
 FAZ 2'de tanımlanan olayların gerçek sistem bildirimlerine dönüştürülmesi.
@@ -450,9 +447,7 @@ Bildirimlerin:
 - Okunup okunmadığı
 - Gerekirse hangi olaydan kaynaklandığı
 yönetilecek.
-
 ---
-
 # FAZ 15 — GÜVENLİK VE ABUSE PROTECTION
 
 QR sisteminin kötüye kullanımına karşı kararlaştırılan korumalar uygulanacak.

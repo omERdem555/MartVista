@@ -50,6 +50,9 @@ interface OturumBilgisi {
   masa_adi: string
   sepet: Sepet
   hesap_istendi: boolean
+  masa_toplami: ParaDegeri
+  tahsil_edilen: ParaDegeri
+  kalan_tutar: ParaDegeri
 }
 
 interface AcikMasaOturumu {
@@ -79,11 +82,13 @@ interface Siparis {
   durum: string
   musteri_degistirebilir_mi: boolean
   olusturma_tarihi: string
+  toplam: ParaDegeri
   degisiklik_istegi_durumu: string | null
   kalemler: {
     id: string
     urun_adi: string
     birim_fiyat: ParaDegeri
+    satir_toplami: ParaDegeri
     adet: number
     musteri_notu: string | null
     durum: string
@@ -322,11 +327,26 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
     setSiparisler(sonuc)
   }, [musteriAnahtari])
 
+  const masaHesabiniYukle = useCallback(async () => {
+    if (!musteriAnahtari) return
+    const sonuc = await api<OturumBilgisi>('/musteri/oturum', {
+      headers: musteriBasliklari(musteriAnahtari),
+    })
+    setOturum((current) => current ? {
+      ...current,
+      hesap_istendi: sonuc.hesap_istendi,
+      masa_toplami: sonuc.masa_toplami,
+      tahsil_edilen: sonuc.tahsil_edilen,
+      kalan_tutar: sonuc.kalan_tutar,
+    } : current)
+    setHesapIstendi(sonuc.hesap_istendi)
+  }, [musteriAnahtari])
+
   useEffect(() => {
     if (oturumDurumu !== 'hazir' || !musteriAnahtari) return
     let iptal = false
     const yukle = () => {
-      void siparisleriYukle().catch((error: unknown) => {
+      void Promise.all([siparisleriYukle(), masaHesabiniYukle()]).catch((error: unknown) => {
         if (!iptal) {
           setHata(error instanceof Error ? error.message : 'Siparişler yüklenemedi.')
         }
@@ -336,6 +356,7 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
     const disconnect = connectMusteriGercekZamanli(musteriAnahtari, (event: RealtimeEvent) => {
       if (iptal) return
       const payload = event.payload
+      let siparisleriYenile = true
       if (event.event === 'order.item.status_changed') {
         const orderId = payload.order_id
         const itemId = payload.order_item_id
@@ -370,14 +391,34 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
                   : { ...kalem, durum: orderStatus }),
               }))
         }
+      } else if (event.event === 'payment.recorded') {
+        siparisleriYenile = false
+        const masaToplami = payload.total_amount
+        const tahsilEdilen = payload.paid_amount
+        const kalanTutar = payload.remaining_amount
+        if (
+          typeof masaToplami === 'string'
+          && typeof tahsilEdilen === 'string'
+          && typeof kalanTutar === 'string'
+        ) {
+          setOturum((current) => current ? {
+            ...current,
+            masa_toplami: masaToplami,
+            tahsil_edilen: tahsilEdilen,
+            kalan_tutar: kalanTutar,
+          } : current)
+        }
+      } else if (event.event === 'table.closed') {
+        siparisleriYenile = false
+        setHesapIstendi(true)
       }
-      yukle()
+      if (siparisleriYenile) yukle()
     })
     return () => {
       iptal = true
       disconnect()
     }
-  }, [musteriAnahtari, oturumDurumu, siparisleriYukle])
+  }, [musteriAnahtari, oturumDurumu, siparisleriYukle, masaHesabiniYukle])
 
   async function sepetiYukle() {
     if (!musteriAnahtari) return
@@ -454,6 +495,7 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
       })
       setSepet((onceki) => onceki ? { ...onceki, durum: 'GONDERILDI' } : onceki)
       setGorunum('siparisler')
+      void masaHesabiniYukle().catch(() => undefined)
       setBilgi('Siparişiniz mutfağa iletildi.')
     } catch (error) {
       setHata(error instanceof Error ? error.message : 'Siparişiniz oluşturulamadı.')
@@ -468,11 +510,22 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
     setBilgi('')
     setHesapIstegiGonderiliyor(true)
     try {
-      await api('/musteri/hesap-istegi', {
+      const hesap = await api<{
+        masa_toplami: ParaDegeri
+        tahsil_edilen: ParaDegeri
+        kalan_tutar: ParaDegeri
+      }>('/musteri/hesap-istegi', {
         method: 'POST',
         headers: musteriBasliklari(musteriAnahtari),
       })
       setHesapIstendi(true)
+      setOturum((current) => current ? {
+        ...current,
+        hesap_istendi: true,
+        masa_toplami: hesap.masa_toplami,
+        tahsil_edilen: hesap.tahsil_edilen,
+        kalan_tutar: hesap.kalan_tutar,
+      } : current)
       setBilgi('Hesap isteğiniz kasaya iletildi. Kasiyer ödeme için yardımcı olacak.')
     } catch (error) {
       setHata(error instanceof Error ? error.message : 'Hesap isteği iletilemedi.')
@@ -582,6 +635,13 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
       <header className="customer-header">
         <CustomerBrand />
         <div className="customer-header-actions">
+          {(siparisler.length > 0 || Number(oturum.masa_toplami) > 0) && (
+            <div className="customer-bill-header-total" aria-live="polite">
+              <small>Hesap toplamı</small>
+              <strong>{para(oturum.masa_toplami)}</strong>
+              <small>Kalan {para(oturum.kalan_tutar)}</small>
+            </div>
+          )}
           <button
             className={`customer-account-request${hesapIstendi ? ' requested' : ''}`}
             type="button"
@@ -784,6 +844,13 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
           <div className="customer-section-heading">
             <div><p className="customer-eyebrow">MASA {oturum.masa_numarasi}</p><h2>Sipariş takibi</h2></div>
           </div>
+          {(hesapIstendi || siparisler.length > 0 || Number(oturum.masa_toplami) > 0) && (
+            <aside className="customer-bill-summary" aria-live="polite">
+              <div><small>Masadaki toplam hesap</small><strong>{para(oturum.masa_toplami)}</strong></div>
+              <div><small>Kalan tutar</small><strong>{para(oturum.kalan_tutar)}</strong></div>
+              <p>Ödeme kasada nakit veya kart olarak alınır.</p>
+            </aside>
+          )}
           {siparisler.length ? (
             <div className="customer-order-list">
               {siparisler.map((siparis) => (
@@ -808,10 +875,16 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
                             <small key={degisiklik.id}>{degisiklik.durum === 'BEKLIYOR' ? 'Değişiklik (onay bekliyor): ' : 'Değişiklik: '}{degisiklik.aciklama}</small>
                           ))}
                         </span>
-                        <small>{durumAdlari[kalem.durum] ?? kalem.durum}</small>
+                        <span className="customer-order-item-value">
+                          <small>{durumAdlari[kalem.durum] ?? kalem.durum}</small>
+                          <strong>{para(kalem.satir_toplami)}</strong>
+                        </span>
                       </li>
                     ))}
                   </ul>
+                  <div className="customer-order-total">
+                    <span>Sipariş toplamı</span><strong>{para(siparis.toplam)}</strong>
+                  </div>
                   {siparis.durum === 'YENI' && siparis.musteri_degistirebilir_mi && (
                     <details className="customer-change-request">
                       <summary>Siparişinizde değişiklik isteyin</summary>

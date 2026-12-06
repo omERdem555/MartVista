@@ -145,6 +145,7 @@ class SiparisService:
             "order.created",
             roles={"GARSON", "MUDUR", "BAR", "MUTFAK"},
             table_session_id=masa_oturum_id,
+            actor_type="MUSTERI",
             payload={
                 "order_id": str(order.id),
                 "table_session_id": str(masa_oturum_id),

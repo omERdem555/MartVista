@@ -158,15 +158,32 @@ class IstasyonService:
             "order.item.status_changed",
             roles={"GARSON", "MUDUR", "BAR", "MUTFAK", "KASA"},
             table_session_id=siparis.masa_oturumu.id,
+            actor_user_id=kullanici_id,
+            actor_type=istasyon_kodu,
             payload={
                 "order_id": str(siparis.id),
                 "order_item_id": str(kalem.id),
                 "table_session_id": str(siparis.masa_oturumu.id),
+                "masa_numarasi": siparis.masa_oturumu.masa.numara,
+                "product_name": kalem.urun_adi,
                 "station": istasyon_kodu,
                 "status": yeni_durum,
                 "order_status": siparis.durum,
             },
         )
+        if siparis.durum == "HAZIR" and eski_siparis_durumu != "HAZIR":
+            queue_realtime_event(
+                self.session,
+                "order.ready",
+                roles={"GARSON", "MUDUR"},
+                table_session_id=siparis.masa_oturumu.id,
+                actor_user_id=kullanici_id,
+                actor_type=istasyon_kodu,
+                payload={
+                    "order_id": str(siparis.id),
+                    "table_session_id": str(siparis.masa_oturumu.id),
+                },
+            )
         return {
             "id": kalem.id,
             "durum": kalem.durum,

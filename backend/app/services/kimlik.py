@@ -132,6 +132,8 @@ class KimlikService:
                 self.repository.session,
                 "staff.registration.created",
                 roles={"YONETICI"},
+                actor_user_id=kullanici.id,
+                actor_type="KULLANICI",
                 payload={"user_id": str(kullanici.id)},
             )
         except IntegrityError as error:
