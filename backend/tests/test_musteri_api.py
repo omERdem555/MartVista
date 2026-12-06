@@ -12,6 +12,7 @@ from app.core.guvenlik import erisim_tokeni_olustur
 from app.db.session import get_db_session
 from app.main import app
 from app.models import (
+    Cart,
     Category,
     Kullanici,
     MusteriOturumu,
@@ -197,6 +198,13 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
                 )
                 assert onaysiz_eski_oturum.status_code == 401
                 musteri_oturumu.personel_onayli_mi = True
+                mevcut_sepet = await session.scalar(
+                    select(Cart).where(
+                        Cart.musteri_oturum_id == musteri_oturumu.id
+                    )
+                )
+                assert mevcut_sepet is not None
+                await session.delete(mevcut_sepet)
                 await session.flush()
                 acik_musteri_oturumu = await client.get(
                     "/api/musteri/oturum",

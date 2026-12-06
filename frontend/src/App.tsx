@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ApiError,
   api,
+  connectPersonelGercekZamanli,
   type GirisCevabi,
   type Kullanici,
   type KayitBasvuruCevabi,
@@ -227,6 +228,7 @@ function App() {
 
       const etkinToken = sessionStorage.getItem('personelErisimTokeni') || yeniToken
       setKullanici(yeniKullanici)
+      sessionStorage.setItem('personelKullaniciId', yeniKullanici.id)
       setRoller(etkinRoller)
       setToken(etkinToken)
       sessionStorage.setItem('personelErisimTokeni', etkinToken)
@@ -276,6 +278,7 @@ function App() {
           if (iptal) return
           sessionStorage.removeItem('personelErisimTokeni')
           sessionStorage.removeItem('personelAktifRol')
+          sessionStorage.removeItem('personelKullaniciId')
           setToken('')
           setKullanici(null)
           setRoller([])
@@ -341,6 +344,7 @@ function App() {
         cevap.erisim_tokeni,
       )
       sessionStorage.removeItem('personelAktifRol')
+      sessionStorage.removeItem('personelKullaniciId')
       kullaniciyiYukle(
         girisYapan,
         cevap.erisim_tokeni,
@@ -351,6 +355,7 @@ function App() {
     } catch (error) {
       sessionStorage.removeItem('personelErisimTokeni')
       sessionStorage.removeItem('personelAktifRol')
+      sessionStorage.removeItem('personelKullaniciId')
       setToken('')
       setKullanici(null)
       setRoller([])
@@ -376,6 +381,7 @@ function App() {
   const cikisYap = useCallback(() => {
     sessionStorage.removeItem('personelErisimTokeni')
     sessionStorage.removeItem('personelAktifRol')
+    sessionStorage.removeItem('personelKullaniciId')
     setToken('')
     setKullanici(null)
     setRoller([])
@@ -985,11 +991,13 @@ function PersonelPaneli({
       })
     }
     const zamanlayici = window.setTimeout(yukle, 0)
-    const aralik = window.setInterval(yukle, 10000)
+    const disconnect = connectPersonelGercekZamanli(token, () => {
+      if (!iptal) yukle()
+    })
     return () => {
       iptal = true
       window.clearTimeout(zamanlayici)
-      window.clearInterval(aralik)
+      disconnect()
     }
   }, [hesapOnaylayabilir, kayitBasvurulariniYukle])
 
@@ -1006,11 +1014,11 @@ function PersonelPaneli({
       })
     }
     const zamanlayici = window.setTimeout(yukle, 0)
-    const aralik = window.setInterval(yukle, 8000)
+    const disconnect = connectPersonelGercekZamanli(token, () => { if (!iptal) yukle() })
     return () => {
       iptal = true
       window.clearTimeout(zamanlayici)
-      window.clearInterval(aralik)
+      disconnect()
     }
   }, [istekleriGorebilir, istekleriYukle])
 
@@ -1037,10 +1045,10 @@ function PersonelPaneli({
       }
     }
     sayilariYukle()
-    const aralik = window.setInterval(sayilariYukle, 10000)
+    const disconnect = connectPersonelGercekZamanli(token, () => { if (aktif) sayilariYukle() })
     return () => {
       aktif = false
-      window.clearInterval(aralik)
+      disconnect()
     }
   }, [rol.kod, token])
 

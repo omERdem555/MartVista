@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { api } from './api'
+import { api, connectPersonelGercekZamanli } from './api'
 
 interface Masa {
   masa_oturumu_id: string
@@ -160,36 +160,36 @@ export default function GarsonPaneli({ token, page, onNavigate }: Props) {
       }
     }
     void yukle()
-    const timer = window.setInterval(() => {
-      void Promise.all([masalariYukle(), degisiklikIstekleriniYukle()])
+    const disconnect = connectPersonelGercekZamanli(token, () => {
+      if (!active) return
+      void Promise.all([
+        masalariYukle(),
+        degisiklikIstekleriniYukle(),
+        seciliMasaId ? masaDetayiniYukle(seciliMasaId) : Promise.resolve(),
+      ])
         .then(() => { if (active) setHata('') })
         .catch((error: unknown) => {
           if (active) setHata(error instanceof Error ? error.message : 'Garson verileri yenilenemedi.')
         })
-    }, 6000)
+    })
     return () => {
       active = false
-      window.clearInterval(timer)
+      disconnect()
     }
-  }, [degisiklikIstekleriniYukle, masalariYukle])
+  }, [degisiklikIstekleriniYukle, masalariYukle, masaDetayiniYukle, seciliMasaId, token])
 
   useEffect(() => {
     if (!seciliMasaId) {
       return
     }
     let active = true
-    const yukle = () => {
-      void masaDetayiniYukle(seciliMasaId).catch((error: unknown) => {
-        if (active) setHata(error instanceof Error ? error.message : 'Masa ayrıntısı yüklenemedi.')
-      })
-    }
-    yukle()
-    const timer = window.setInterval(yukle, 4000)
+    void masaDetayiniYukle(seciliMasaId).catch((error: unknown) => {
+      if (active) setHata(error instanceof Error ? error.message : 'Masa ayrıntısı yüklenemedi.')
+    })
     return () => {
       active = false
-      window.clearInterval(timer)
     }
-  }, [masaDetayiniYukle, seciliMasaId])
+  }, [masaDetayiniYukle, seciliMasaId, token])
 
   useEffect(() => {
     let active = true
@@ -368,7 +368,6 @@ export default function GarsonPaneli({ token, page, onNavigate }: Props) {
         <section className="requests-section">
           <div className="section-title-row">
             <div><p className="eyebrow">MÜŞTERİ TALEPLERİ</p><h2>Sipariş değişiklik istekleri</h2></div>
-            <span className="live-badge"><i /> 10 sn'de yenilenir</span>
           </div>
           {degisiklikIstekleri.length ? (
             <div className="configuration-list">

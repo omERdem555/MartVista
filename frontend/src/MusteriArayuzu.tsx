@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { ApiError, api } from './api'
+import { ApiError, api, connectMusteriGercekZamanli, connectMusteriOturumuBekleyen, type RealtimeEvent } from './api'
 import './MusteriArayuzu.css'
 
 type ParaDegeri = number | string
@@ -102,7 +102,6 @@ type OturumDurumu = 'yukleniyor' | 'bekliyor' | 'hazir' | 'reddedildi' | 'hata' 
 const qrKoduDepolamaAnahtari = 'martivista-musteri-qr-kodu'
 const musteriOturumuDepolamaAnahtari = 'martivista-musteri-oturumu'
 const masaAcmaIstegiDepolamaAnahtari = 'martivista-masa-acilma-istegi'
-const oturumSuresi = 4000
 
 const durumAdlari: Record<string, string> = {
   YENI: 'Sipariş alındı',
@@ -185,8 +184,7 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
 
   useEffect(() => {
     let iptal = false
-    const bekle = () => new Promise<void>((tamamla) => window.setTimeout(tamamla, oturumSuresi))
-
+    let masaIstekleriSocket: (() => void) | null = null
     async function masaOturumunuBaslat() {
       setOturumDurumu('yukleniyor')
       setHata('')
@@ -241,54 +239,44 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
         ?? await yeniIstekOlustur()
       setOturumDurumu('bekliyor')
       setHata('')
+      masaIstekleriSocket = connectMusteriOturumuBekleyen(kullanilacakQrKodu,
+        (event) => {
+        const payload = event.payload as Record<string, unknown>
+        if (
+          (event.event === 'table.open_request.resolved' && payload.request_id === istekId)
+        ) {
+          void masaIstekDurumunuKontrolEt()
+        }
+        },
+      )
 
-      while (!iptal) {
-        try {
-          const durum = await api<MasaAcmaDurumu>(
-            `/musteri/masa-acilma-istekleri/${istekId}`,
+      async function masaIstekDurumunuKontrolEt() {
+        const durum = await api<MasaAcmaDurumu>(`/musteri/masa-acilma-istekleri/${istekId}`)
+        if (iptal) return
+        if (durum.durum === 'REDDEDILDI') {
+          sessionStorage.removeItem(masaAcmaIstegiDepolamaAnahtari)
+          setOturumDurumu('reddedildi')
+          return
+        }
+        if (durum.durum === 'OTURUM_ACILDI') {
+          istekId = await yeniIstekOlustur()
+        } else if (durum.durum === 'ONAYLANDI') {
+          const baslangic = await api<AcikMasaOturumu>(
+            `${oturumYolu}?istek_id=${encodeURIComponent(istekId)}`,
+            { method: 'POST' },
           )
           if (iptal) return
-          if (durum.durum === 'REDDEDILDI') {
-            sessionStorage.removeItem(masaAcmaIstegiDepolamaAnahtari)
-            setOturumDurumu('reddedildi')
-            return
-          }
-          if (durum.durum === 'OTURUM_ACILDI') {
-            istekId = await yeniIstekOlustur()
-          } else if (durum.durum === 'ONAYLANDI') {
-            try {
-              const baslangic = await api<AcikMasaOturumu>(
-                `${oturumYolu}?istek_id=${encodeURIComponent(istekId)}`,
-                { method: 'POST' },
-              )
-              if (iptal) return
-              sessionStorage.removeItem(masaAcmaIstegiDepolamaAnahtari)
-              sessionStorage.setItem(
-                musteriOturumuDepolamaAnahtari,
-                baslangic.musteri_oturumu_anahtari,
-              )
-              await oturumuYukle(baslangic.musteri_oturumu_anahtari)
-              return
-            } catch (error) {
-              if (!(error instanceof ApiError && error.status === 409)) {
-                throw error
-              }
-              istekId = await yeniIstekOlustur()
-            }
-          }
-        } catch (error) {
-          if (error instanceof ApiError && error.status === 404) {
-            sessionStorage.removeItem(masaAcmaIstegiDepolamaAnahtari)
-            istekId = await yeniIstekOlustur()
-          } else {
-            setHata(
-              error instanceof Error
-                ? error.message
-                : 'Masa isteğinin durumu kontrol edilemedi.',
-            )
-          }
+          sessionStorage.removeItem(masaAcmaIstegiDepolamaAnahtari)
+          sessionStorage.setItem(musteriOturumuDepolamaAnahtari, baslangic.musteri_oturumu_anahtari)
+          await oturumuYukle(baslangic.musteri_oturumu_anahtari)
+          masaIstekleriSocket?.()
         }
-        await bekle()
+      }
+
+      try {
+        await masaIstekDurumunuKontrolEt()
+      } catch (error) {
+        setHata(error instanceof Error ? error.message : 'Masa isteğinin durumu kontrol edilemedi.')
       }
     }
 
@@ -300,6 +288,7 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
 
     return () => {
       iptal = true
+      masaIstekleriSocket?.()
     }
   }, [qrKodu, oturumuYukle, yenidenDene])
 
@@ -334,7 +323,7 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
   }, [musteriAnahtari])
 
   useEffect(() => {
-    if (gorunum !== 'siparisler' || oturumDurumu !== 'hazir') return
+    if (oturumDurumu !== 'hazir' || !musteriAnahtari) return
     let iptal = false
     const yukle = () => {
       void siparisleriYukle().catch((error: unknown) => {
@@ -344,12 +333,51 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
       })
     }
     yukle()
-    const aralik = window.setInterval(yukle, 4000)
+    const disconnect = connectMusteriGercekZamanli(musteriAnahtari, (event: RealtimeEvent) => {
+      if (iptal) return
+      const payload = event.payload
+      if (event.event === 'order.item.status_changed') {
+        const orderId = payload.order_id
+        const itemId = payload.order_item_id
+        const itemStatus = payload.status
+        const orderStatus = payload.order_status
+        if (
+          typeof orderId === 'string'
+          && typeof itemId === 'string'
+          && typeof itemStatus === 'string'
+        ) {
+          setSiparisler((current) => current.map((siparis) => siparis.id !== orderId
+            ? siparis
+            : {
+                ...siparis,
+                durum: typeof orderStatus === 'string' ? orderStatus : siparis.durum,
+                kalemler: siparis.kalemler.map((kalem) => kalem.id === itemId
+                  ? { ...kalem, durum: itemStatus }
+                  : kalem),
+              }))
+        }
+      } else if (event.event === 'order.status_changed') {
+        const orderId = payload.order_id
+        const orderStatus = payload.status
+        if (typeof orderId === 'string' && typeof orderStatus === 'string') {
+          setSiparisler((current) => current.map((siparis) => siparis.id !== orderId
+            ? siparis
+            : {
+                ...siparis,
+                durum: orderStatus,
+                kalemler: siparis.kalemler.map((kalem) => kalem.durum === 'IPTAL'
+                  ? kalem
+                  : { ...kalem, durum: orderStatus }),
+              }))
+        }
+      }
+      yukle()
+    })
     return () => {
       iptal = true
-      window.clearInterval(aralik)
+      disconnect()
     }
-  }, [gorunum, oturumDurumu, siparisleriYukle])
+  }, [musteriAnahtari, oturumDurumu, siparisleriYukle])
 
   async function sepetiYukle() {
     if (!musteriAnahtari) return
@@ -514,7 +542,6 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
               <h1>Personel onayı bekleniyor</h1>
               <p>Masa açılış isteğiniz iletildi. Onaylandığında menü otomatik olarak açılacak.</p>
               {hata && <p className="customer-error" role="alert">{hata}</p>}
-              <span className="customer-poll-note"><i /> Durum otomatik kontrol ediliyor</span>
             </>
           )}
           {oturumDurumu === 'reddedildi' && (
@@ -756,7 +783,6 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
         <section className="customer-content-page">
           <div className="customer-section-heading">
             <div><p className="customer-eyebrow">MASA {oturum.masa_numarasi}</p><h2>Sipariş takibi</h2></div>
-            <span className="customer-live-label"><i /> Canlı güncellenir</span>
           </div>
           {siparisler.length ? (
             <div className="customer-order-list">

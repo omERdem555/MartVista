@@ -9,6 +9,7 @@ from app.core.guvenlik import (
     parola_dogrula,
     parola_hashle,
 )
+from app.db.session import queue_realtime_event
 from app.models import Kullanici
 from app.repositories.kullanici import KullaniciRepository
 
@@ -127,6 +128,12 @@ class KimlikService:
         )
         try:
             await self.repository.ekle(kullanici)
+            queue_realtime_event(
+                self.repository.session,
+                "staff.registration.created",
+                roles={"YONETICI"},
+                payload={"user_id": str(kullanici.id)},
+            )
         except IntegrityError as error:
             await self.repository.session.rollback()
             if getattr(error.orig, "sqlstate", None) == "23505":
@@ -152,6 +159,12 @@ class KimlikService:
         kullanici.onay_bekliyor = False
         kullanici.aktif_mi = True
         await self.repository.session.flush()
+        queue_realtime_event(
+            self.repository.session,
+            "staff.registration.resolved",
+            roles={"YONETICI"},
+            payload={"user_id": str(kullanici.id), "status": "ONAYLANDI"},
+        )
         return kullanici
 
     async def kullanici_kayit_basvurusunu_reddet(
@@ -169,6 +182,12 @@ class KimlikService:
         kullanici.onay_bekliyor = False
         kullanici.aktif_mi = False
         await self.repository.session.flush()
+        queue_realtime_event(
+            self.repository.session,
+            "staff.registration.resolved",
+            roles={"YONETICI"},
+            payload={"user_id": str(kullanici.id), "status": "REDDEDILDI"},
+        )
         return kullanici
 
     async def kullanici_rollerini_degistir(

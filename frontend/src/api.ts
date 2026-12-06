@@ -50,6 +50,119 @@ export class ApiError extends Error {
   }
 }
 
+export interface RealtimeEvent {
+  type: 'event'
+  event: string
+  payload: Record<string, unknown>
+}
+
+function realtimeUrl(path: string): string {
+  const scheme = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return `${scheme}//${window.location.host}/api/ws/${path}`
+}
+
+export function connectPersonelGercekZamanli(
+  accessToken: string,
+  onEvent: (event: RealtimeEvent) => void,
+): () => void {
+  return reconnectingSocket('personel', { erisim_tokeni: accessToken }, onEvent, (event) => {
+    if (event.event === 'staff.access_revoked' && event.payload.user_id === currentUserId()) {
+      sessionStorage.removeItem('personelErisimTokeni')
+      sessionStorage.removeItem('personelAktifRol')
+      window.dispatchEvent(new Event('martivista:session-expired'))
+    }
+  })
+}
+
+export function connectMusteriGercekZamanli(
+  customerSessionKey: string,
+  onEvent: (event: RealtimeEvent) => void,
+): () => void {
+  return reconnectingSocket('musteri', { musteri_oturumu_anahtari: customerSessionKey }, onEvent)
+}
+
+export function connectPersonelOlaylari(
+  accessToken: string,
+  onEvent: (event: RealtimeEvent) => void,
+): () => void {
+  return reconnectingSocket('personel', { erisim_tokeni: accessToken }, onEvent)
+}
+
+export function connectMusteriOturumuBekleyen(qrToken: string, onEvent: (event: RealtimeEvent) => void): () => void {
+  return reconnectingSocket('musteri-bekleyen', { qr_token: qrToken }, onEvent)
+}
+
+function reconnectingSocket(
+  path: string,
+  credentials: Record<string, string>,
+  onEvent: (event: RealtimeEvent) => void,
+  onInternalEvent?: (event: RealtimeEvent) => void,
+): () => void {
+  let closed = false
+  let socket: WebSocket | null = null
+  let reconnectTimer = 0
+  let heartbeatTimer = 0
+  let retryDelay = 1000
+
+  const connect = () => {
+    if (closed) return
+    const currentSocket = new WebSocket(realtimeUrl(path))
+    socket = currentSocket
+    currentSocket.onopen = () => {
+      if (closed) {
+        currentSocket.close(1000, 'component-unmounted')
+        return
+      }
+      retryDelay = 1000
+      currentSocket.send(JSON.stringify(credentials))
+      heartbeatTimer = window.setInterval(() => {
+        if (!closed && currentSocket.readyState === WebSocket.OPEN) {
+          currentSocket.send(JSON.stringify({ type: 'ping' }))
+        }
+      }, 20000)
+    }
+    currentSocket.onmessage = (message) => {
+      try {
+        const data = JSON.parse(String(message.data)) as RealtimeEvent
+        if (data.type === 'event' && typeof data.event === 'string') {
+          onInternalEvent?.(data)
+          onEvent(data)
+        }
+      } catch {
+        // A malformed or non-event frame does not break the connection.
+      }
+    }
+    currentSocket.onclose = () => {
+      window.clearInterval(heartbeatTimer)
+      if (closed) return
+      reconnectTimer = window.setTimeout(connect, retryDelay)
+      retryDelay = Math.min(retryDelay * 2, 30000)
+    }
+    // The browser will emit close after a failed handshake. Calling close()
+    // from error while CONNECTING causes a noisy console warning.
+    currentSocket.onerror = () => undefined
+  }
+
+  connect()
+  return () => {
+    closed = true
+    window.clearTimeout(reconnectTimer)
+    window.clearInterval(heartbeatTimer)
+    if (socket?.readyState === WebSocket.CONNECTING) {
+      const connectingSocket = socket
+      connectingSocket.addEventListener('open', () => {
+        connectingSocket.close(1000, 'component-unmounted')
+      }, { once: true })
+    } else if (socket?.readyState === WebSocket.OPEN) {
+      socket.close(1000, 'component-unmounted')
+    }
+  }
+}
+
+function currentUserId(): string | null {
+  return sessionStorage.getItem('personelKullaniciId')
+}
+
 const PERSONEL_BOS_OTOZURUM_SURESI_MS = 30 * 60 * 1000
 let sonPersonelEtkilesimi = Date.now()
 

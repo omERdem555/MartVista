@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import AppException
+from app.db.session import queue_realtime_event
 from app.models import (
     Category,
     Kullanici,
@@ -398,4 +399,10 @@ class YonetimService:
         if aktif_mi:
             kullanici.onay_bekliyor = False
         await self._flush()
+        if not aktif_mi:
+            queue_realtime_event(
+                self.session,
+                "staff.access_revoked",
+                payload={"user_id": str(kullanici_id)},
+            )
         return kullanici

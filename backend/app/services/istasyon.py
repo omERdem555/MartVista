@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import AppException
+from app.db.session import queue_realtime_event
 from app.models import (
     DenetimKaydi,
     Masa,
@@ -140,6 +141,8 @@ class IstasyonService:
             eski_deger={"durum": eski_durum},
             yeni_deger={"durum": yeni_durum, "istasyon": istasyon_kodu},
         ))
+        # One item update can complete an order whose remaining items were
+        # delivered by the waiter; keep all existing item audit history too.
         if siparis.durum != eski_siparis_durumu:
             self.session.add(DenetimKaydi(
                 islem_yapan_kullanici_id=kullanici_id,
@@ -150,6 +153,20 @@ class IstasyonService:
                 yeni_deger={"durum": siparis.durum},
             ))
         await self.session.flush()
+        queue_realtime_event(
+            self.session,
+            "order.item.status_changed",
+            roles={"GARSON", "MUDUR", "BAR", "MUTFAK", "KASA"},
+            table_session_id=siparis.masa_oturumu.id,
+            payload={
+                "order_id": str(siparis.id),
+                "order_item_id": str(kalem.id),
+                "table_session_id": str(siparis.masa_oturumu.id),
+                "station": istasyon_kodu,
+                "status": yeni_durum,
+                "order_status": siparis.durum,
+            },
+        )
         return {
             "id": kalem.id,
             "durum": kalem.durum,

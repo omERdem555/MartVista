@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import AppException
+from app.db.session import queue_realtime_event
 from app.models import (
     HesapIstegi,
     DenetimKaydi,
@@ -91,6 +92,13 @@ class OperasyonService:
             yeni_deger={"durum": yeni_durum},
         ))
         await self.session.flush()
+        queue_realtime_event(
+            self.session,
+            "order.status_changed",
+            roles={"GARSON", "MUDUR", "BAR", "MUTFAK", "KASA"},
+            table_session_id=siparis.masa_oturumu_id,
+            payload={"order_id": str(siparis.id), "table_session_id": str(siparis.masa_oturumu_id), "status": yeni_durum},
+        )
         return self._siparis_cevabina_donustur(siparis)
 
     async def acik_masalari_listele(self) -> list[dict[str, object]]:
@@ -295,6 +303,26 @@ class OperasyonService:
             for musteri_oturumu in musteri_oturumlari.scalars():
                 musteri_oturumu.durum = "SONLANDIRILDI"
         await self.session.flush()
+        queue_realtime_event(
+            self.session,
+            "payment.recorded",
+            roles={"KASA", "GARSON", "MUDUR"},
+            table_session_id=masa_oturumu_id,
+            payload={
+                "payment_id": str(odeme.id),
+                "table_session_id": str(masa_oturumu_id),
+                "remaining_amount": str(kalan_tutar),
+                "table_closed": masa_kapandi,
+            },
+        )
+        if masa_kapandi:
+            queue_realtime_event(
+                self.session,
+                "table.closed",
+                roles={"KASA", "GARSON", "MUDUR"},
+                table_session_id=masa_oturumu_id,
+                payload={"table_session_id": str(masa_oturumu_id)},
+            )
         return {
             "id": odeme.id,
             "masa_oturumu_id": masa_oturumu_id,

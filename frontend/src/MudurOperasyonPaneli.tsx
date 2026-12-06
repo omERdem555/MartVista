@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api } from './api'
+import { api, connectPersonelGercekZamanli } from './api'
 
 interface Siparis {
   id: string
@@ -119,10 +119,10 @@ export default function MudurOperasyonPaneli({ token, page }: Props) {
       })
     }
     yukle()
-    const aralik = window.setInterval(yukle, 15000)
+    const disconnect = connectPersonelGercekZamanli(token, () => void verileriYukle())
     return () => {
       active = false
-      window.clearInterval(aralik)
+      disconnect()
     }
   }, [verileriYukle])
 

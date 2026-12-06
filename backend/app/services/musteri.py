@@ -9,6 +9,7 @@ from uuid import UUID
 from sqlalchemy import select
 
 from app.core.exceptions import AppException
+from app.db.session import queue_realtime_event
 from app.models import (
     Cart,
     CartItem,
@@ -81,6 +82,13 @@ class MusteriService:
         if istek is None:
             istek = MasaAcilmaIstegi(masa_id=masa.id)
             await self.repository.ekle(istek)
+            queue_realtime_event(
+                self.session,
+                "table.open_request.created",
+                roles={"GARSON", "KASA", "MUDUR", "YONETICI"},
+                table_id=masa.id,
+                payload={"request_id": str(istek.id), "table_id": str(masa.id)},
+            )
         return istek, None
 
     async def _musteri_oturumu_olustur(
@@ -94,6 +102,13 @@ class MusteriService:
                 durum="ACIK",
             )
             await self.repository.ekle(masa_oturumu)
+            queue_realtime_event(
+                self.session,
+                "table.opened",
+                roles={"GARSON", "KASA", "MUDUR"},
+                table_session_id=masa_oturumu.id,
+                payload={"table_session_id": str(masa_oturumu.id), "table_id": str(masa.id)},
+            )
 
         musteri_anahtari = secrets.token_urlsafe(32)
         musteri_oturumu = MusteriOturumu(
@@ -109,6 +124,7 @@ class MusteriService:
         sepet = Cart(
             musteri_oturum_id=musteri_oturumu.id,
             durum=CartStatus.AKTIF,
+            kalemler=[],
         )
         await self.repository.ekle(sepet)
         return {
@@ -170,6 +186,13 @@ class MusteriService:
         istek.karar_veren_kullanici_id = kullanici_id
         istek.karar_tarihi = datetime.now(timezone.utc)
         await self.repository.ekle(istek)
+        queue_realtime_event(
+            self.session,
+            "table.open_request.resolved",
+            roles={"GARSON", "KASA", "MUDUR", "YONETICI"},
+            table_id=masa.id,
+            payload={"request_id": str(istek.id), "table_id": str(masa.id), "status": istek.durum},
+        )
         return istek
 
     async def kategorileri_listele(self) -> list[Category]:
@@ -237,6 +260,7 @@ class MusteriService:
                 sepet = Cart(
                     musteri_oturum_id=oturum.id,
                     durum=CartStatus.AKTIF,
+                    kalemler=[],
                 )
                 await self.repository.ekle(sepet)
         return MusteriBaglami(oturum=oturum, sepet=sepet)
@@ -441,6 +465,13 @@ class MusteriService:
         )
         self.session.add(hesap_istegi)
         await self.session.flush()
+        queue_realtime_event(
+            self.session,
+            "bill.requested",
+            roles={"KASA", "GARSON"},
+            table_session_id=masa_oturumu.id,
+            payload={"request_id": str(hesap_istegi.id), "table_session_id": str(masa_oturumu.id)},
+        )
         return hesap_istegi
 
     async def hesap_istegi_bekliyor(

@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import AppException
+from app.db.session import queue_realtime_event
 from app.models import (
     DenetimKaydi,
     Masa,
@@ -112,6 +113,12 @@ class GarsonService:
             siparis,
             attribute_names=["masa_oturumu", "kalemler"],
         )
+        await self.session.refresh(siparis.masa_oturumu, attribute_names=["masa"])
+        for kaydedilen_kalem in siparis.kalemler:
+            await self.session.refresh(
+                kaydedilen_kalem,
+                attribute_names=["secenekler", "degisiklik_istekleri"],
+            )
         self.session.add(DenetimKaydi(
             varlik_turu="SIPARIS",
             varlik_id=siparis.id,
@@ -120,6 +127,13 @@ class GarsonService:
             yeni_deger={"durum": "YENI", "kaynak": "GARSON"},
         ))
         await self.session.flush()
+        queue_realtime_event(
+            self.session,
+            "order.created",
+            roles={"GARSON", "MUDUR", "BAR", "MUTFAK"},
+            table_session_id=oturum.id,
+            payload={"order_id": str(siparis.id), "table_session_id": str(oturum.id), "source": "GARSON"},
+        )
         return self._siparis_cevabina_donustur(siparis)
 
     async def siparisi_duzenle(
@@ -140,6 +154,7 @@ class GarsonService:
         for mevcut_kalem in siparis.kalemler:
             if mevcut_kalem.durum != "IPTAL":
                 mevcut_kalem.durum = "IPTAL"
+                mevcut_kalem.degisiklik_istekleri = []
         for kalem in kalemler:
             siparis.kalemler.append(
                 await self._siparis_kalemi_olustur(kalem)
@@ -152,6 +167,13 @@ class GarsonService:
             yeni_deger={"durum": "YENI", "kalem_sayisi": len(kalemler)},
         ))
         await self.session.flush()
+        queue_realtime_event(
+            self.session,
+            "order.updated",
+            roles={"GARSON", "MUDUR", "BAR", "MUTFAK", "KASA"},
+            table_session_id=siparis.masa_oturumu.id,
+            payload={"order_id": str(siparis.id), "table_session_id": str(siparis.masa_oturumu.id)},
+        )
         return self._siparis_cevabina_donustur(siparis)
 
     async def siparisi_iptal_et(self, siparis_id: UUID) -> None:
@@ -174,6 +196,13 @@ class GarsonService:
             yeni_deger={"durum": "IPTAL"},
         ))
         await self.session.flush()
+        queue_realtime_event(
+            self.session,
+            "order.cancelled",
+            roles={"GARSON", "MUDUR", "BAR", "MUTFAK", "KASA"},
+            table_session_id=siparis.masa_oturumu.id,
+            payload={"order_id": str(siparis.id), "table_session_id": str(siparis.masa_oturumu.id)},
+        )
 
     async def hazir_siparisi_teslim_et(
         self,
@@ -203,6 +232,13 @@ class GarsonService:
             yeni_deger={"durum": "TESLIM_EDILDI"},
         ))
         await self.session.flush()
+        queue_realtime_event(
+            self.session,
+            "order.delivered",
+            roles={"GARSON", "MUDUR"},
+            table_session_id=siparis.masa_oturumu.id,
+            payload={"order_id": str(siparis.id), "table_session_id": str(siparis.masa_oturumu.id)},
+        )
         return self._siparis_cevabina_donustur(siparis)
 
     async def degisiklik_isteklerini_listele(
@@ -267,6 +303,20 @@ class GarsonService:
         istek.karara_baglanma_tarihi = datetime.now(timezone.utc)
         istek.karara_baglayan_kullanici_id = kullanici_id
         await self.session.flush()
+        queue_realtime_event(
+            self.session,
+            "order.change_request.resolved",
+            roles={"GARSON", "MUDUR", "KASA"},
+            table_session_id=siparis.masa_oturumu.id,
+            payload={"order_id": str(siparis.id), "table_session_id": str(siparis.masa_oturumu.id), "request_id": str(istek.id)},
+        )
+        queue_realtime_event(
+            self.session,
+            "order.updated",
+            roles={"GARSON", "MUDUR", "BAR", "MUTFAK"},
+            table_session_id=siparis.masa_oturumu.id,
+            payload={"order_id": str(siparis.id), "table_session_id": str(siparis.masa_oturumu.id)},
+        )
 
     async def musteri_degisim_istegi_olustur(
         self,
@@ -316,6 +366,13 @@ class GarsonService:
             )
             self.session.add(bekleyen)
             await self.session.flush()
+        queue_realtime_event(
+            self.session,
+            "order.change_request.created",
+            roles={"GARSON", "MUDUR", "KASA"},
+            table_session_id=siparis.masa_oturumu.id,
+            payload={"order_id": str(siparis.id), "table_session_id": str(siparis.masa_oturumu.id), "request_id": str(bekleyen.id)},
+        )
         return {
             "id": bekleyen.id,
             "siparis_id": bekleyen.siparis_id,
@@ -378,6 +435,9 @@ class GarsonService:
                 selectinload(Order.kalemler).selectinload(
                     OrderItem.secenekler
                 ),
+                selectinload(Order.kalemler).selectinload(
+                    OrderItem.degisiklik_istekleri
+                ),
             )
             .where(Order.id == siparis_id)
         )
@@ -400,6 +460,9 @@ class GarsonService:
                 ),
                 selectinload(Order.kalemler).selectinload(
                     OrderItem.secenekler
+                ),
+                selectinload(Order.kalemler).selectinload(
+                    OrderItem.degisiklik_istekleri
                 ),
             )
             .where(Order.masa_oturum_id == masa_oturumu_id)
@@ -487,7 +550,7 @@ class GarsonService:
                         "durum": istek.durum,
                         "olusturma_tarihi": istek.olusturma_tarihi,
                     }
-                    for istek in kalem.degisiklik_istekleri
+                    for istek in (kalem.__dict__.get("degisiklik_istekleri") or [])
                     if istek.durum in {"BEKLIYOR", "KABUL_EDILDI"}
                 ],
                 "durum": kalem.durum,

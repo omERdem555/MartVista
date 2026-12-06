@@ -7,6 +7,7 @@ from app.api.istasyon import router as istasyon_router
 from app.api.operasyon import kasa_router, operasyon_router
 from app.api.siparisler import old_router, router as order_router
 from app.api.yonetim import router as yonetim_router
+from app.api.realtime import router as realtime_router
 
 
 api_router = APIRouter(prefix="/api")
@@ -22,3 +23,4 @@ api_router.include_router(garson_router)
 api_router.include_router(istasyon_router)
 api_router.include_router(operasyon_router)
 api_router.include_router(kasa_router)
+api_router.include_router(realtime_router)

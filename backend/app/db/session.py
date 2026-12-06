@@ -1,4 +1,8 @@
+from __future__ import annotations
+
 from collections.abc import AsyncGenerator
+from typing import Any, Optional
+from uuid import UUID
 
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
@@ -31,6 +35,34 @@ async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
         try:
             yield session
             await session.commit()
+            await _commit_realtime_events(session)
         except Exception:
             await session.rollback()
             raise
+
+
+async def _commit_realtime_events(session: AsyncSession) -> None:
+    """Dispatch queued events only after the request transaction commits."""
+    from app.core.realtime import publish_realtime_event
+
+    events: list[dict[str, Any]] = session.info.pop("realtime_events", [])
+    for event in events:
+        await publish_realtime_event(**event)
+
+
+def queue_realtime_event(
+    session: AsyncSession,
+    event: str,
+    *,
+    roles: set[str] | None = None,
+    table_session_id: Optional[UUID] = None,
+    table_id: Optional[UUID] = None,
+    payload: dict[str, Any] | None = None,
+) -> None:
+    session.info.setdefault("realtime_events", []).append({
+        "event": event,
+        "roles": roles,
+        "table_session_id": table_session_id,
+        "table_id": table_id,
+        "payload": payload,
+    })

@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 from app.core.exceptions import AppException
+from app.db.session import queue_realtime_event
 from app.models import Order, OrderItem, SiparisKalemSecenegi
 from app.models.enumlar import (
     CartStatus,
@@ -137,6 +138,19 @@ class SiparisService:
         cart.durum = CartStatus.GONDERILDI
 
         await self.cart_repository.add(cart)
+
+        masa_oturum_id = musteri_oturumu.masa_oturum_id
+        queue_realtime_event(
+            self.order_repository.session,
+            "order.created",
+            roles={"GARSON", "MUDUR", "BAR", "MUTFAK"},
+            table_session_id=masa_oturum_id,
+            payload={
+                "order_id": str(order.id),
+                "table_session_id": str(masa_oturum_id),
+                "source": "QR",
+            },
+        )
 
         return order
 

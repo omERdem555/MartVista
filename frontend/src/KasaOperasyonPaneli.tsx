@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { api } from './api'
+import { api, connectPersonelGercekZamanli } from './api'
 
 interface Masa {
   masa_oturumu_id: string
@@ -54,10 +54,10 @@ export default function KasaOperasyonPaneli({ token, page }: Props) {
       })
     }
     yukle()
-    const aralik = window.setInterval(yukle, 10000)
+    const disconnect = connectPersonelGercekZamanli(token, () => void verileriYukle())
     return () => {
       active = false
-      window.clearInterval(aralik)
+      disconnect()
     }
   }, [verileriYukle])
 

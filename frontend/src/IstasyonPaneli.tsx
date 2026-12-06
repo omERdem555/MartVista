@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api } from './api'
+import { api, connectPersonelGercekZamanli } from './api'
 
 interface IstasyonKalemi {
   id: string
@@ -61,15 +61,14 @@ export default function IstasyonPaneli({ token, baslik }: { token: string; basli
 
   useEffect(() => {
     void yukle()
-    const timer = window.setInterval(() => void yukle(), 3000)
-    return () => window.clearInterval(timer)
-  }, [yukle])
+    const disconnect = connectPersonelGercekZamanli(token, () => void yukle())
+    return disconnect
+  }, [token, yukle])
 
   return (
     <section className="manager-operations station-operations">
       <div className="section-title-row">
         <div><p className="eyebrow">HAZIRLAMA KUYRUĞU</p><h2>{baslik}</h2></div>
-        <span className="live-badge"><i /> 3 sn'de yenilenir</span>
       </div>
       {hata && <div className="inline-alert" role="alert">{hata}</div>}
       {siparisler.length ? (
