@@ -1,24 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, connectPersonelGercekZamanli } from './api'
 
-interface Siparis {
-  id: string
-  masa_numarasi: number
-  masa_adi: string
-  durum: 'YENI' | 'HAZIRLANIYOR' | 'HAZIR' | 'TESLIM_EDILDI' | 'IPTAL'
-  olusturma_tarihi: string
-  toplam: string
-  kalemler: {
-    id: string
-    urun_adi: string
-    birim_fiyat: string
-    adet: number
-    musteri_notu: string | null
-    durum: string
-    secenekler: { ad: string; ek_fiyat: string }[]
-  }[]
-}
-
 interface AcikMasa {
   masa_oturumu_id: string
   masa_id: string
@@ -57,28 +39,13 @@ interface Etkinlik {
 
 interface Props {
   token: string
-  page: 'genel-bakis' | 'siparisler' | 'tahsilat-raporu' | 'etkinlikler'
+  page: 'genel-bakis' | 'tahsilat-raporu' | 'etkinlikler'
 }
 
 const para = (deger: string) =>
   `${Number(deger).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`
 
-const durumAdi: Record<Siparis['durum'], string> = {
-  YENI: 'Yeni',
-  HAZIRLANIYOR: 'Hazırlanıyor',
-  HAZIR: 'Hazır',
-  TESLIM_EDILDI: 'Teslim edildi',
-  IPTAL: 'İptal',
-}
-
-const sonrakiDurum: Partial<Record<Siparis['durum'], Siparis['durum']>> = {
-  YENI: 'HAZIRLANIYOR',
-  HAZIRLANIYOR: 'HAZIR',
-  HAZIR: 'TESLIM_EDILDI',
-}
-
 export default function MudurOperasyonPaneli({ token, page }: Props) {
-  const [siparisler, setSiparisler] = useState<Siparis[]>([])
   const [masalar, setMasalar] = useState<AcikMasa[]>([])
   const [gunlukGelir, setGunlukGelir] = useState<GelirDonemi[]>([])
   const [aylikGelir, setAylikGelir] = useState<GelirDonemi[]>([])
@@ -86,7 +53,6 @@ export default function MudurOperasyonPaneli({ token, page }: Props) {
   const [etkinlikler, setEtkinlikler] = useState<Etkinlik[]>([])
   const [donem, setDonem] = useState<'gunluk' | 'aylik'>('gunluk')
   const [hata, setHata] = useState('')
-  const [islemdekiSiparis, setIslemdekiSiparis] = useState<string | null>(null)
 
   const verileriYukle = useCallback(async () => {
     if (page === 'genel-bakis') {
@@ -96,8 +62,6 @@ export default function MudurOperasyonPaneli({ token, page }: Props) {
       ])
       setMasalar(yeniMasalar)
       setPersonel(yeniPersonel)
-    } else if (page === 'siparisler') {
-      setSiparisler(await api<Siparis[]>('/operasyon/siparisler', {}, token))
     } else if (page === 'tahsilat-raporu') {
       const [yeniGunlukGelir, yeniAylikGelir] = await Promise.all([
         api<GelirDonemi[]>('/operasyon/gelir?donem=gunluk', {}, token),
@@ -126,75 +90,12 @@ export default function MudurOperasyonPaneli({ token, page }: Props) {
     }
   }, [verileriYukle])
 
-  async function siparisDurumunuIlerle(siparis: Siparis) {
-    const yeniDurum = sonrakiDurum[siparis.durum]
-    if (!yeniDurum) return
-    setIslemdekiSiparis(siparis.id)
-    setHata('')
-    try {
-      await api(`/operasyon/siparisler/${siparis.id}/durum`, {
-        method: 'PATCH',
-        body: JSON.stringify({ durum: yeniDurum }),
-      }, token)
-      await verileriYukle()
-    } catch (error) {
-      setHata(error instanceof Error ? error.message : 'Sipariş durumu güncellenemedi.')
-    } finally {
-      setIslemdekiSiparis(null)
-    }
-  }
-
   const seciliGelir = donem === 'gunluk' ? gunlukGelir : aylikGelir
   const toplamGelir = seciliGelir.reduce((toplam, kayit) => toplam + Number(kayit.toplam), 0)
 
   return (
     <div className="manager-operations">
       {hata && <div className="inline-alert" role="alert">{hata}</div>}
-
-      {page === 'siparisler' && <section className="requests-section" id="mudur-siparisler">
-        <div className="section-title-row">
-          <div><p className="eyebrow">CANLI OPERASYON</p><h2>Sipariş akışı</h2></div>
-          <span className="read-only-badge">{siparisler.length} sipariş</span>
-        </div>
-        {siparisler.length ? (
-          <div className="configuration-list">
-            {siparisler.map((siparis) => (
-              <article className="configuration-card" key={siparis.id}>
-                <div className="manager-order-heading">
-                  <div>
-                    <strong>Masa {siparis.masa_numarasi} · {siparis.masa_adi}</strong>
-                    <span>{new Date(siparis.olusturma_tarihi).toLocaleString('tr-TR')}</span>
-                  </div>
-                  <span className="account-status active">{durumAdi[siparis.durum]}</span>
-                  <strong>{para(siparis.toplam)}</strong>
-                </div>
-                <ul className="manager-order-items">
-                  {siparis.kalemler.map((kalem) => (
-                    <li key={kalem.id}>
-                      <span>{kalem.adet} × {kalem.urun_adi}</span>
-                      {kalem.secenekler.length > 0 && (
-                        <small>{kalem.secenekler.map((secenek) => secenek.ad).join(', ')}</small>
-                      )}
-                      {kalem.musteri_notu && <small>Not: {kalem.musteri_notu}</small>}
-                    </li>
-                  ))}
-                </ul>
-                {sonrakiDurum[siparis.durum] && (
-                  <button
-                    className="approve-button"
-                    disabled={islemdekiSiparis === siparis.id}
-                    onClick={() => void siparisDurumunuIlerle(siparis)}
-                  >
-                    {islemdekiSiparis === siparis.id ? 'Güncelleniyor…' : `${durumAdi[sonrakiDurum[siparis.durum]!]} aşamasına geçir`}
-                  </button>
-                )}
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="empty-panel"><span>✓</span><strong>Aktif sipariş bulunmuyor</strong></div>
-        )}
-      </section>}
 
       {page === 'genel-bakis' && <section className="requests-section" id="mudur-masalar">
         <div className="section-title-row">

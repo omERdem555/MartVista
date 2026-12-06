@@ -142,6 +142,28 @@ def _bildirim_tanimi(olay: dict[str, Any]) -> tuple[set[str], str, str, str, UUI
     return None
 
 
+def _alicilari_sec(
+    kullanicilar: list[tuple[Any, set[str]]],
+    hedef_roller: set[str],
+) -> list[tuple[Any, str]]:
+    """Bildirimi alıcı kullanıcı ve alıcı rolü için ayrı satırlara böler.
+
+    Hesabın tek etkin rolü yöneticiyse hiç bildirim yazılmaz. Yöneticiyle
+    birlikte başka rolü olan hesap, yalnızca hedefteki diğer rolleri alır.
+    """
+    hedef = hedef_roller - {"YONETICI"}
+    if not hedef:
+        return []
+    secilen: list[tuple[Any, str]] = []
+    for kullanici, roller in kullanicilar:
+        aktif_roller = {rol for rol in roller if rol}
+        if aktif_roller == {"YONETICI"}:
+            continue
+        for kod in sorted(aktif_roller & hedef):
+            secilen.append((kullanici, kod))
+    return secilen
+
+
 def _uuid(value: Any) -> UUID | None:
     if isinstance(value, UUID):
         return value
@@ -170,7 +192,10 @@ async def olaylardan_bildirim_uret(
                         OrderItem,
                         OrderItem.hazirlama_istasyonu_id == PreparationStation.id,
                     )
-                    .where(OrderItem.siparis_id == siparis_id)
+                    .where(
+                        OrderItem.siparis_id == siparis_id,
+                        OrderItem.durum != "IPTAL",
+                    )
                     .distinct()
                 )
                 payload["_istasyon_kodlari"] = list(istasyonlar)
@@ -199,20 +224,35 @@ async def olaylardan_bildirim_uret(
         hedef_roller, baslik, mesaj, varlik_turu, varlik_id = tanim
         if not hedef_roller:
             continue
-        alicilar = await session.execute(
-            select(Kullanici, Rol.kod)
+        hedef = hedef_roller - {"YONETICI"}
+        if not hedef:
+            continue
+        bulunan = await session.scalars(
+            select(Kullanici)
             .join(Kullanici.roller)
             .where(
                 Kullanici.aktif_mi.is_(True),
                 Kullanici.onay_bekliyor.is_(False),
                 Kullanici.silinme_tarihi.is_(None),
                 Rol.aktif_mi.is_(True),
-                Rol.kod.in_(hedef_roller),
+                Rol.kod.in_(hedef),
             )
             .distinct()
         )
+        adaylar = [
+            (
+                kullanici,
+                {rol.kod for rol in kullanici.roller if rol.aktif_mi},
+            )
+            for kullanici in bulunan.unique()
+        ]
         actor_id = _uuid(olay.get("actor_user_id"))
-        for alici, alici_rol_kodu in alicilar:
+        icerik = {
+            anahtar: deger
+            for anahtar, deger in payload.items()
+            if not str(anahtar).startswith("_")
+        }
+        for alici, alici_rol_kodu in _alicilari_sec(adaylar, hedef):
             bildirim = Bildirim(
                 alici_kullanici_id=alici.id,
                 alici_rol_kodu=alici_rol_kodu,
@@ -224,13 +264,17 @@ async def olaylardan_bildirim_uret(
                 mesaj=mesaj,
                 kaynak_varlik_turu=varlik_turu,
                 kaynak_varlik_id=varlik_id,
-                icerik=payload,
+                icerik=icerik,
             )
             session.add(bildirim)
             await session.flush()
             websocket_olaylari.append({
                 "event": "notification.created",
                 "user_ids": {str(alici.id)},
-                "payload": {"notification_id": str(bildirim.id)},
+                "roles": {alici_rol_kodu},
+                "payload": {
+                    "notification_id": str(bildirim.id),
+                    "alici_rol_kodu": alici_rol_kodu,
+                },
             })
     return websocket_olaylari

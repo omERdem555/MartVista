@@ -65,13 +65,24 @@ export function connectPersonelGercekZamanli(
   accessToken: string,
   onEvent: (event: RealtimeEvent) => void,
 ): () => void {
-  return reconnectingSocket('personel', { erisim_tokeni: accessToken }, onEvent, (event) => {
-    if (event.event === 'staff.access_revoked' && event.payload.user_id === currentUserId()) {
-      sessionStorage.removeItem('personelErisimTokeni')
-      sessionStorage.removeItem('personelAktifRol')
-      window.dispatchEvent(new Event('martivista:session-expired'))
-    }
-  })
+  return reconnectingSocket(
+    'personel',
+    () => {
+      const currentToken = sessionStorage.getItem('personelErisimTokeni') || accessToken
+      const activeRole = sessionStorage.getItem('personelAktifRol')
+      const payload: Record<string, string> = { erisim_tokeni: currentToken }
+      if (activeRole) payload.aktif_rol = activeRole
+      return payload
+    },
+    onEvent,
+    (event) => {
+      if (event.event === 'staff.access_revoked' && event.payload.user_id === currentUserId()) {
+        sessionStorage.removeItem('personelErisimTokeni')
+        sessionStorage.removeItem('personelAktifRol')
+        window.dispatchEvent(new Event('martivista:session-expired'))
+      }
+    },
+  )
 }
 
 export function connectMusteriGercekZamanli(
@@ -94,7 +105,7 @@ export function connectMusteriOturumuBekleyen(qrToken: string, onEvent: (event: 
 
 function reconnectingSocket(
   path: string,
-  credentials: Record<string, string>,
+  credentials: Record<string, string> | (() => Record<string, string>),
   onEvent: (event: RealtimeEvent) => void,
   onInternalEvent?: (event: RealtimeEvent) => void,
 ): () => void {
@@ -114,7 +125,8 @@ function reconnectingSocket(
         return
       }
       retryDelay = 1000
-      currentSocket.send(JSON.stringify(credentials))
+      const authPayload = typeof credentials === 'function' ? credentials() : credentials
+      currentSocket.send(JSON.stringify(authPayload))
       heartbeatTimer = window.setInterval(() => {
         if (!closed && currentSocket.readyState === WebSocket.OPEN) {
           currentSocket.send(JSON.stringify({ type: 'ping' }))

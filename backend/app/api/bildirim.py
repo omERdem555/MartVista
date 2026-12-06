@@ -26,6 +26,8 @@ async def bildirimleri_listele(
     session: AsyncSession = Depends(get_db_session),
 ) -> dict[str, object]:
     aktif_rol = _aktif_rol_kodu(request, kullanici)
+    if aktif_rol == "YONETICI":
+        return {"bildirimler": [], "okunmamis_sayisi": 0}
     filtreler = [
         Bildirim.alici_kullanici_id == kullanici.id,
         Bildirim.okundu_mu.is_(False),
@@ -54,11 +56,13 @@ async def tumunu_okundu_isaretle(
     kullanici: Kullanici = personel,
     session: AsyncSession = Depends(get_db_session),
 ) -> dict[str, int]:
+    aktif_rol = _aktif_rol_kodu(request, kullanici)
+    if aktif_rol == "YONETICI":
+        return {"guncellenen": 0}
     filtreler = [
         Bildirim.alici_kullanici_id == kullanici.id,
         Bildirim.okundu_mu.is_(False),
     ]
-    aktif_rol = _aktif_rol_kodu(request, kullanici)
     if aktif_rol is not None:
         filtreler.append(Bildirim.alici_rol_kodu == aktif_rol)
     sonuc = await session.execute(

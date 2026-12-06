@@ -83,7 +83,6 @@ const yoneticiSayfalari = [
 
 const mudurSayfalari = [
   { yol: '/yonetim/mudur', baslik: 'Genel bakış', isaret: '▦', sayfa: 'genel-bakis' },
-  { yol: '/yonetim/mudur/siparisler', baslik: 'Sipariş akışı', isaret: '▣', sayfa: 'siparisler' },
   { yol: '/yonetim/mudur/tahsilat-raporu', baslik: 'Tahsilat raporu', isaret: '▥', sayfa: 'tahsilat-raporu' },
   { yol: '/yonetim/mudur/etkinlikler/masa-istekleri', baslik: 'Masa açılışları', isaret: '⌂', sayfa: 'masa-istekleri' },
 ] as const
@@ -883,7 +882,6 @@ function PersonelPaneli({
   const [degisiklikIstekSayisi, setDegisiklikIstekSayisi] = useState(0)
   const [hazirSiparisSayisi, setHazirSiparisSayisi] = useState(0)
   const [hesapIstekSayisi, setHesapIstekSayisi] = useState(0)
-  const [yeniSiparisSayisi, setYeniSiparisSayisi] = useState(0)
 
   useEffect(() => {
     if (yoneticiRolumu && !yoneticiSayfasi) {
@@ -1039,10 +1037,6 @@ function PersonelPaneli({
         void api<unknown[]>('/kasa/hesap-istekleri', {}, token)
           .then((sonuc) => { if (aktif) setHesapIstekSayisi(sonuc.length) })
           .catch(() => undefined)
-      } else if (rol.kod === 'MUDUR') {
-        void api<{ durum: string }[]>('/operasyon/siparisler', {}, token)
-          .then((sonuc) => { if (aktif) setYeniSiparisSayisi(sonuc.filter((siparis) => siparis.durum === 'YENI').length) })
-          .catch(() => undefined)
       }
     }
     sayilariYukle()
@@ -1059,7 +1053,6 @@ function PersonelPaneli({
     if (rol.kod === 'GARSON' && sayfa === 'degisiklik-istekleri') return degisiklikIstekSayisi
     if (rol.kod === 'GARSON' && sayfa === 'masalar') return hazirSiparisSayisi
     if (rol.kod === 'KASA' && sayfa === 'hesap-istekleri') return hesapIstekSayisi
-    if (rol.kod === 'MUDUR' && sayfa === 'siparisler') return yeniSiparisSayisi
     return 0
   }
 
@@ -1353,7 +1346,7 @@ function PersonelPaneli({
         <header className="workspace-topbar">
           <div className="breadcrumb">MartıVista <span>/</span> {bilgi.baslik}</div>
           <div className="topbar-actions">
-            <BildirimMerkezi token={token} />
+            <BildirimMerkezi key={rol.kod} token={token} aktifRol={rol.kod} />
             <span className="connection-indicator"><i /> Güvenli oturum</span>
             {onChangeRole && (
               <button className="outline-button" onClick={onChangeRole}>Rol değiştir</button>

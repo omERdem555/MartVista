@@ -55,8 +55,13 @@ class RealtimeHub:
             if user_ids is not None:
                 recipients = [
                     socket
-                    for socket, (_, user_id, _, _, _) in self._connections.items()
-                    if user_id is not None and user_id in user_ids
+                    for socket, (socket_roles, user_id, _, _, _) in self._connections.items()
+                    if user_id is not None
+                    and user_id in user_ids
+                    and (
+                        roles is None
+                        or bool(socket_roles.intersection(roles))
+                    )
                 ]
             elif event in {"staff.access_revoked", "table.open_request.resolved"} and payload:
                 recipients = [

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, connectPersonelGercekZamanli } from './api'
 import './BildirimMerkezi.css'
 
@@ -17,43 +17,69 @@ interface BildirimListesi {
   okunmamis_sayisi: number
 }
 
-export default function BildirimMerkezi({ token }: { token: string }) {
+export default function BildirimMerkezi({
+  token,
+  aktifRol,
+}: {
+  token: string
+  aktifRol: string
+}) {
   const [acik, setAcik] = useState(false)
   const [bildirimler, setBildirimler] = useState<Bildirim[]>([])
   const [okunmamis, setOkunmamis] = useState(0)
   const [yukleniyor, setYukleniyor] = useState(false)
   const [hata, setHata] = useState('')
   const [bildirimToasti, setBildirimToasti] = useState<Bildirim | null>(null)
+  const yuklemeSirasiRef = useRef(0)
 
   const yukle = useCallback(async (): Promise<BildirimListesi | null> => {
     if (!token) return null
+    const istekSirasi = ++yuklemeSirasiRef.current
     setYukleniyor(true)
     try {
-      const sonuc = await api<BildirimListesi>('/bildirimler', {}, token)
+      const sonuc = await api<BildirimListesi>(
+        '/bildirimler',
+        { headers: { 'X-Aktif-Rol': aktifRol } },
+        token,
+      )
+      if (istekSirasi !== yuklemeSirasiRef.current) return null
       setBildirimler(sonuc.bildirimler)
       setOkunmamis(sonuc.okunmamis_sayisi)
       setHata('')
       return sonuc
     } catch {
-      setHata('Bildirimler yüklenemedi.')
+      if (istekSirasi === yuklemeSirasiRef.current) {
+        setHata('Bildirimler yüklenemedi.')
+      }
       return null
     } finally {
-      setYukleniyor(false)
+      if (istekSirasi === yuklemeSirasiRef.current) {
+        setYukleniyor(false)
+      }
     }
-  }, [token])
+  }, [token, aktifRol])
 
   useEffect(() => {
     void yukle()
+    return () => {
+      yuklemeSirasiRef.current += 1
+    }
+  }, [yukle])
+
+  useEffect(() => {
     return connectPersonelGercekZamanli(token, (event) => {
-      if (event.event === 'notification.created') {
-        const notificationId = event.payload.notification_id
-        void yukle().then((sonuc) => {
-          const bildirim = sonuc?.bildirimler.find((item) => item.id === notificationId)
-          if (bildirim) setBildirimToasti(bildirim)
-        })
-      }
+      if (event.event !== 'notification.created') return
+      const hedefRol = event.payload.alici_rol_kodu
+      if (aktifRol === 'YONETICI' || typeof hedefRol !== 'string' || hedefRol !== aktifRol) return
+      const notificationId = event.payload.notification_id
+      void yukle().then((sonuc) => {
+        const bildirim = typeof notificationId === 'string'
+          ? sonuc?.bildirimler.find((item) => item.id === notificationId)
+          : undefined
+        if (bildirim) setBildirimToasti(bildirim)
+      })
     })
-  }, [token, yukle])
+  }, [token, aktifRol, yukle])
 
   useEffect(() => {
     if (!bildirimToasti) return
@@ -63,7 +89,11 @@ export default function BildirimMerkezi({ token }: { token: string }) {
 
   const tekiniOku = async (id: string) => {
     try {
-      await api(`/bildirimler/${id}/okundu`, { method: 'POST' }, token)
+      await api(
+        `/bildirimler/${id}/okundu`,
+        { method: 'POST', headers: { 'X-Aktif-Rol': aktifRol } },
+        token,
+      )
       setBildirimler((oncekiler) => oncekiler.filter((item) => item.id !== id))
       setOkunmamis((sayi) => Math.max(0, sayi - 1))
     } catch {
@@ -73,7 +103,11 @@ export default function BildirimMerkezi({ token }: { token: string }) {
 
   const tumunuOku = async () => {
     try {
-      await api('/bildirimler/okunmamis/okundu', { method: 'POST' }, token)
+      await api(
+        '/bildirimler/okunmamis/okundu',
+        { method: 'POST', headers: { 'X-Aktif-Rol': aktifRol } },
+        token,
+      )
       setBildirimler([])
       setOkunmamis(0)
     } catch {

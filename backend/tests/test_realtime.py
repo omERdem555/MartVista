@@ -49,3 +49,31 @@ async def test_station_order_status_is_routed_to_matching_customer_session() -> 
     assert len(customer.messages) == 1
     assert other_customer.messages == []
     assert customer.messages[0]["payload"]["status"] == "HAZIRLANIYOR"
+
+
+@pytest.mark.asyncio
+async def test_notification_event_is_scoped_by_user_and_active_role() -> None:
+    hub = RealtimeHub()
+    user_id = str(uuid4())
+    admin_tab = FakeWebSocket()
+    waiter_tab = FakeWebSocket()
+    cashier_tab = FakeWebSocket()
+    other_user_waiter = FakeWebSocket()
+
+    await hub.connect(admin_tab, {"YONETICI"}, user_id=user_id)
+    await hub.connect(waiter_tab, {"GARSON"}, user_id=user_id)
+    await hub.connect(cashier_tab, {"KASA"}, user_id=user_id)
+    await hub.connect(other_user_waiter, {"GARSON"}, user_id=str(uuid4()))
+
+    await hub.publish(
+        "notification.created",
+        user_ids={user_id},
+        roles={"GARSON"},
+        payload={"notification_id": str(uuid4()), "alici_rol_kodu": "GARSON"},
+    )
+
+    assert admin_tab.messages == []
+    assert cashier_tab.messages == []
+    assert other_user_waiter.messages == []
+    assert len(waiter_tab.messages) == 1
+    assert waiter_tab.messages[0]["payload"]["alici_rol_kodu"] == "GARSON"

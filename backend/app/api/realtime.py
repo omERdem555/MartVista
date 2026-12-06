@@ -57,6 +57,12 @@ async def personel_websocket(websocket: WebSocket) -> None:
             if not kullanici.aktif_mi or kullanici.silinme_tarihi is not None or not roller:
                 await websocket.close(code=4403)
                 return
+            secili_rol = kimlik.get("aktif_rol") if isinstance(kimlik, dict) else None
+            if secili_rol is not None:
+                if not isinstance(secili_rol, str) or secili_rol not in roller:
+                    await websocket.close(code=4403)
+                    return
+                roller = {secili_rol}
             await realtime_hub.connect(websocket, roller, user_id=str(kullanici.id))
         await _socket_loop(websocket)
     except WebSocketDisconnect:
