@@ -260,6 +260,12 @@
 .status-pill { border-radius: 20px; padding: 5px 8px; background: #eef2ea; color: #72866b; font-size: 8px; white-space: nowrap; }
 .status-pill-ready { background: #fbf3e5; color: #aa884c; }
 .waiter-order-items { display: grid; gap: 7px; margin: 8px 0; padding: 9px 10px 9px 25px; border-radius: 6px; background: #f8faf5; color: #596755; font-size: 9px; }
+.station-operations .waiter-order-items { padding-left: 10px; list-style: none; }
+.station-operations .waiter-order-items li { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.station-operations .waiter-order-items li > span:first-child { flex: 1 1 120px; }
+.station-cancelled-items { margin-top: 12px; border-top: 1px solid #eee4e1; padding-top: 10px; color: #8f6259; font-size: 9px; }
+.station-cancelled-items .waiter-order-items { background: #fbf5f3; color: #806c67; }
+.station-operations .status-pill-cancelled { background: #f8ece8; color: #9a6357; }
 .waiter-order-items small, .waiter-draft-row small { display: block; margin-top: 3px; color: #929a90; font-size: 8px; }
 .waiter-order-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; margin-top: 8px; }
 .waiter-order-actions > strong { margin-right: auto; color: #354337; font-size: 10px; }

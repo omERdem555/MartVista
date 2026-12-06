@@ -166,7 +166,7 @@ export default function GarsonPaneli({ token, page, onNavigate }: Props) {
         .catch((error: unknown) => {
           if (active) setHata(error instanceof Error ? error.message : 'Garson verileri yenilenemedi.')
         })
-    }, 10000)
+    }, 6000)
     return () => {
       active = false
       window.clearInterval(timer)
@@ -184,7 +184,7 @@ export default function GarsonPaneli({ token, page, onNavigate }: Props) {
       })
     }
     yukle()
-    const timer = window.setInterval(yukle, 10000)
+    const timer = window.setInterval(yukle, 4000)
     return () => {
       active = false
       window.clearInterval(timer)
@@ -335,23 +335,6 @@ export default function GarsonPaneli({ token, page, onNavigate }: Props) {
     }
   }
 
-  async function siparisDurumunuIlerle(siparis: Siparis, durum: 'HAZIRLANIYOR' | 'HAZIR') {
-    setIslemde(true)
-    setHata('')
-    try {
-      await api(`/garson/siparisler/${siparis.id}/durum`, {
-        method: 'PATCH',
-        body: JSON.stringify({ durum }),
-      }, token)
-      await Promise.all([masaDetayiniYukle(siparis.masa_oturumu_id), masalariYukle()])
-      setBilgi(`Masa ${siparis.masa_numarasi} siparişi ${durumAdlari[durum]} aşamasına geçirildi.`)
-    } catch (error) {
-      setHata(error instanceof Error ? error.message : 'Sipariş durumu güncellenemedi.')
-    } finally {
-      setIslemde(false)
-    }
-  }
-
   async function degisiklikIsteginiYanitla(istek: DegisiklikIstegi, karar: 'KABUL_ET' | 'REDDET') {
     setIslemde(true)
     setHata('')
@@ -491,6 +474,7 @@ export default function GarsonPaneli({ token, page, onNavigate }: Props) {
                                   {kalem.secenekler.length > 0 && <small>{kalem.secenekler.map((secenek) => secenek.ad).join(' · ')}</small>}
                                   {kalem.musteri_notu && <small>Not: {kalem.musteri_notu}</small>}
                                   {kalem.degisiklikler.map((degisiklik) => <small key={degisiklik.id}>{degisiklik.durum === 'BEKLIYOR' ? 'Değişiklik (onay bekliyor): ' : 'Değişiklik: '}{degisiklik.aciklama}</small>)}
+                                  <small>{durumAdlari[kalem.durum] ?? kalem.durum}</small>
                                 </span>
                               </li>
                             ))}
@@ -505,12 +489,6 @@ export default function GarsonPaneli({ token, page, onNavigate }: Props) {
                             )}
                             {siparis.durum === 'HAZIR' && (
                               <button className="approve-button" disabled={islemde} onClick={() => void hazirSiparisiTeslimEt(siparis)}>Teslim edildi</button>
-                            )}
-                            {siparis.durum === 'YENI' && (
-                              <button className="approve-button" disabled={islemde} onClick={() => void siparisDurumunuIlerle(siparis, 'HAZIRLANIYOR')}>Hazırlanıyor</button>
-                            )}
-                            {siparis.durum === 'HAZIRLANIYOR' && (
-                              <button className="approve-button" disabled={islemde} onClick={() => void siparisDurumunuIlerle(siparis, 'HAZIR')}>Hazır</button>
                             )}
                           </div>
                         </article>

@@ -24,12 +24,6 @@ from app.schemas.garson import GarsonSiparisKalemiYazIste
 
 
 _SIFIR = Decimal("0")
-_SIPARIS_DURUM_GECISLERI = {
-    "YENI": "HAZIRLANIYOR",
-    "HAZIRLANIYOR": "HAZIR",
-}
-
-
 class GarsonService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -186,7 +180,12 @@ class GarsonService:
         siparis_id: UUID,
     ) -> dict[str, object]:
         siparis = await self._siparisi_getir(siparis_id, kilitle=True)
-        if siparis.durum != "HAZIR":
+        aktif_kalemler = [
+            kalem for kalem in siparis.kalemler if kalem.durum != "IPTAL"
+        ]
+        if siparis.durum != "HAZIR" or not aktif_kalemler or any(
+            kalem.durum != "HAZIR" for kalem in aktif_kalemler
+        ):
             raise AppException(
                 "Yalnızca hazır siparişler teslim edildi olarak işaretlenebilir.",
                 409,
@@ -202,33 +201,6 @@ class GarsonService:
             islem="TESLIM_EDILDI",
             eski_deger={"durum": eski_durum},
             yeni_deger={"durum": "TESLIM_EDILDI"},
-        ))
-        await self.session.flush()
-        return self._siparis_cevabina_donustur(siparis)
-
-    async def siparis_durumunu_guncelle(
-        self,
-        siparis_id: UUID,
-        yeni_durum: str,
-    ) -> dict[str, object]:
-        siparis = await self._siparisi_getir(siparis_id, kilitle=True)
-        if _SIPARIS_DURUM_GECISLERI.get(siparis.durum) != yeni_durum:
-            raise AppException(
-                "Siparis yalnizca bir sonraki hazirlik asamasina gecirilebilir.",
-                409,
-            )
-
-        eski_durum = str(getattr(siparis.durum, "value", siparis.durum))
-        siparis.durum = yeni_durum
-        for kalem in siparis.kalemler:
-            if kalem.durum != "IPTAL":
-                kalem.durum = yeni_durum
-        self.session.add(DenetimKaydi(
-            varlik_turu="SIPARIS",
-            varlik_id=siparis.id,
-            islem="DURUM_DEGISTI",
-            eski_deger={"durum": eski_durum},
-            yeni_deger={"durum": yeni_durum},
         ))
         await self.session.flush()
         return self._siparis_cevabina_donustur(siparis)

@@ -12,7 +12,6 @@ from app.schemas.garson import (
     SiparisDegisiklikIstegiCevap,
     SiparisDegisiklikIstegiKarariIste,
 )
-from app.schemas.operasyon import SiparisDurumuGuncelleIste
 from app.services.garson import GarsonService
 
 
@@ -89,21 +88,6 @@ async def hazir_siparisi_teslim_et(
     service: GarsonService = Depends(get_garson_service),
 ) -> dict[str, object]:
     return await service.hazir_siparisi_teslim_et(siparis_id)
-
-
-@router.patch(
-    "/siparisler/{siparis_id}/durum",
-    response_model=GarsonSiparisCevap,
-)
-async def siparis_durumunu_guncelle(
-    siparis_id: UUID,
-    istek: SiparisDurumuGuncelleIste,
-    service: GarsonService = Depends(get_garson_service),
-) -> dict[str, object]:
-    return await service.siparis_durumunu_guncelle(
-        siparis_id,
-        istek.durum,
-    )
 
 
 @router.get(

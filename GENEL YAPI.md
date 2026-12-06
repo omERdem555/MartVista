@@ -374,7 +374,6 @@ KITCHEN:
 - Tamamlandı
 - İptal edilen ürünler
 Her Order Item kendi hazırlık durumuna sahip olacak.
-
 ---
 
 # FAZ 12 — GERÇEK ZAMANLI İLETİŞİM

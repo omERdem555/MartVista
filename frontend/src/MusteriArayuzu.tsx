@@ -344,7 +344,7 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
       })
     }
     yukle()
-    const aralik = window.setInterval(yukle, 12000)
+    const aralik = window.setInterval(yukle, 4000)
     return () => {
       iptal = true
       window.clearInterval(aralik)

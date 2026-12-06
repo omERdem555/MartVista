@@ -6,6 +6,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import AppException
 from app.models import (
+    DenetimKaydi,
     Masa,
     MasaOturumu,
     Order,
@@ -38,8 +39,7 @@ class IstasyonService:
             .where(
                 PreparationStation.kod == istasyon_kodu,
                 MasaOturumu.durum == "ACIK",
-                Order.durum.not_in(("IPTAL", "TESLIM_EDILDI")),
-                OrderItem.durum != "IPTAL",
+                Order.durum != "TESLIM_EDILDI",
             )
             .order_by(Order.olusturma_tarihi, OrderItem.olusturma_tarihi)
         )
@@ -72,3 +72,107 @@ class IstasyonService:
             })
 
         return list(siparisler.values())
+
+    async def kalem_durumunu_guncelle(
+        self,
+        istasyon_kodu: str,
+        kalem_id: UUID,
+        yeni_durum: str,
+        kullanici_id: UUID,
+    ) -> dict[str, object]:
+        if istasyon_kodu not in {"BAR", "MUTFAK"}:
+            raise AppException("Geçersiz hazırlama istasyonu.", 422)
+
+        kalem_bilgisi = await self.session.execute(
+            select(OrderItem.siparis_id, OrderItem.hazirlama_istasyonu_id)
+            .where(OrderItem.id == kalem_id)
+        )
+        satir = kalem_bilgisi.one_or_none()
+        if satir is None:
+            raise AppException("Sipariş kalemi bulunamadı.", 404)
+        siparis_id, hazirlama_istasyonu_id = satir
+
+        istasyon = await self.session.scalar(
+            select(PreparationStation.kod).where(
+                PreparationStation.id == hazirlama_istasyonu_id
+            )
+        )
+        if istasyon != istasyon_kodu:
+            raise AppException("Bu ürün başka bir istasyona yönlendirilmiş.", 403)
+
+        siparis = await self.session.scalar(
+            select(Order)
+            .options(
+                selectinload(Order.masa_oturumu),
+                selectinload(Order.kalemler),
+            )
+            .where(Order.id == siparis_id)
+            .with_for_update()
+        )
+        if siparis is None:
+            raise AppException("Sipariş bulunamadı.", 404)
+        if siparis.masa_oturumu.durum != "ACIK":
+            raise AppException("Masa oturumu artık açık değil.", 409)
+
+        kalem = next((item for item in siparis.kalemler if item.id == kalem_id), None)
+        if kalem is None or kalem.durum == "IPTAL":
+            raise AppException("İptal edilen ürünün durumu değiştirilemez.", 409)
+
+        beklenen_durum = {
+            "YENI": "HAZIRLANIYOR",
+            "HAZIRLANIYOR": "HAZIR",
+        }.get(kalem.durum)
+        if beklenen_durum != yeni_durum:
+            raise AppException(
+                "Ürün yalnızca bir sonraki hazırlık aşamasına geçirilebilir.",
+                409,
+            )
+
+        eski_durum = str(getattr(kalem.durum, "value", kalem.durum))
+        kalem.durum = yeni_durum
+        eski_siparis_durumu = str(getattr(siparis.durum, "value", siparis.durum))
+        siparis.durum = self._siparis_durumunu_hesapla(siparis)
+        self.session.add(DenetimKaydi(
+            islem_yapan_kullanici_id=kullanici_id,
+            varlik_turu="SIPARIS_KALEMI",
+            varlik_id=kalem.id,
+            islem="DURUM_DEGISTI",
+            eski_deger={"durum": eski_durum},
+            yeni_deger={"durum": yeni_durum, "istasyon": istasyon_kodu},
+        ))
+        if siparis.durum != eski_siparis_durumu:
+            self.session.add(DenetimKaydi(
+                islem_yapan_kullanici_id=kullanici_id,
+                varlik_turu="SIPARIS",
+                varlik_id=siparis.id,
+                islem="DURUM_DEGISTI",
+                eski_deger={"durum": eski_siparis_durumu},
+                yeni_deger={"durum": siparis.durum},
+            ))
+        await self.session.flush()
+        return {
+            "id": kalem.id,
+            "durum": kalem.durum,
+            "siparis_durumu": siparis.durum,
+        }
+
+    @staticmethod
+    def _siparis_durumunu_hesapla(siparis: Order) -> str:
+        if siparis.durum == "IPTAL":
+            return "IPTAL"
+        aktif_kalemler = [
+            kalem for kalem in siparis.kalemler if kalem.durum != "IPTAL"
+        ]
+        if not aktif_kalemler:
+            return "IPTAL"
+        durumlar = [kalem.durum for kalem in aktif_kalemler]
+        if all(durum == "TESLIM_EDILDI" for durum in durumlar):
+            return "TESLIM_EDILDI"
+        if all(durum in {"HAZIR", "TESLIM_EDILDI"} for durum in durumlar):
+            return "HAZIR"
+        if any(
+            durum in {"HAZIRLANIYOR", "HAZIR", "TESLIM_EDILDI"}
+            for durum in durumlar
+        ):
+            return "HAZIRLANIYOR"
+        return "YENI"
