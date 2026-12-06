@@ -79,6 +79,65 @@
   background: #edf3e9;
 }
 
+.customer-change-request {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  border-top: 1px solid #e8ece4;
+  padding-top: 12px;
+}
+
+.customer-change-request summary {
+  color: #53744d;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.customer-change-request-form {
+  display: grid;
+  gap: 8px;
+}
+
+.customer-change-request label {
+  color: #64715f;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.customer-change-request textarea,
+.customer-change-request select {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid #dfe5da;
+  border-radius: 6px;
+  padding: 9px;
+  color: #354438;
+  font: 10px 'DM Sans', 'Segoe UI', sans-serif;
+}
+
+.customer-change-request-button {
+  justify-self: start;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 11px;
+  background: #eaf2e6;
+  color: #53744d;
+  cursor: pointer;
+  font: 600 9px 'DM Sans', 'Segoe UI', sans-serif;
+}
+
+.customer-change-request-button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.customer-change-request-status {
+  margin: 0;
+  color: #708767;
+  font-size: 9px;
+}
+
 .customer-table-chip {
   display: flex;
   align-items: center;
@@ -737,8 +796,30 @@
 }
 
 .customer-order-card-heading strong {
-  color: #3b4a3e;
-  font: 500 15px 'Playfair Display', Georgia, serif;
+  color: #68806f;
+  font: 700 15px/1.35 'Inter', 'Segoe UI', sans-serif;
+  letter-spacing: 0.01em;
+}
+
+.customer-order-source {
+  width: fit-content;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 3px 7px;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.customer-order-source-qr {
+  border-color: #d8e5f0;
+  background: #eff6fb;
+  color: #496a83;
+}
+
+.customer-order-source-waiter {
+  border-color: #e5ddc8;
+  background: #f8f4e9;
+  color: #817047;
 }
 
 .customer-order-status,
@@ -783,17 +864,34 @@
 }
 
 .customer-order-card li > span {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 5px;
+  row-gap: 4px;
+  min-width: 0;
 }
 
-.customer-order-card li > span b {
+.customer-order-card li > span .customer-order-item-quantity {
+  flex: 0 0 auto;
+  white-space: nowrap;
   color: #71896a;
 }
 
-.customer-order-card li small {
+.customer-order-card li > span .customer-order-item-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.customer-order-card li > span > small {
+  flex-basis: 100%;
   color: #929b8f;
   font-size: 8px;
+}
+
+.customer-order-card li > small {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .customer-empty {

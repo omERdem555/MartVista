@@ -289,6 +289,8 @@ class MusteriService:
         urun_secenegi_idleri: list[UUID],
     ) -> Cart:
         self._sepeti_duzenlemeye_acik_dogrula(baglam.sepet)
+        if adet < 1 or adet > 99:
+            raise AppException("Ürün adedi 1 ile 99 arasında olmalıdır.", 422)
         urun = await self.repository.urunu_getir(urun_id)
         if urun is None:
             raise AppException("Ürün bulunamadı veya siparişe kapalı.", 404)
@@ -338,6 +340,10 @@ class MusteriService:
             raise AppException("Sepet kalemi bulunamadı.", 404)
         if not alanlar:
             raise AppException("En az bir alan gönderilmelidir.", 422)
+
+        yeni_adet = alanlar.get("adet")
+        if yeni_adet is not None and not 1 <= int(yeni_adet) <= 99:
+            raise AppException("Ürün adedi 1 ile 99 arasında olmalıdır.", 422)
 
         if "urun_secenegi_idleri" in alanlar:
             secenek_idleri = alanlar.pop("urun_secenegi_idleri")
@@ -396,7 +402,9 @@ class MusteriService:
         self,
         baglam: MusteriBaglami,
     ) -> list[Order]:
-        return await self.repository.siparisleri_listele(baglam.oturum.id)
+        return await self.repository.siparisleri_listele(
+            baglam.oturum.masa_oturum_id,
+        )
 
     async def hesap_istegi_olustur(
         self,

@@ -5,13 +5,21 @@ from json import JSONDecodeError
 from typing import Optional
 
 import jwt
-from fastapi import Depends, HTTPException, Request, WebSocket, WebSocketException, status
+from fastapi import (
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    WebSocket,
+    WebSocketException,
+    status,
+)
 from starlette.websockets import WebSocketDisconnect
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException
-from app.core.guvenlik import erisim_tokenini_coz
+from app.core.guvenlik import erisim_tokeni_olustur, erisim_tokenini_coz
 from app.db.session import get_db_session
 from app.models import Kullanici
 from app.repositories import (
@@ -33,6 +41,7 @@ from app.services import (
 )
 from app.services.kimlik import KimlikService
 from app.services.musteri import MusteriService
+from app.services.garson import GarsonService
 from app.services.operasyon import OperasyonService
 from app.services.yonetim import YonetimService
 
@@ -42,6 +51,7 @@ _bearer_bilgisi = HTTPBearer(auto_error=False)
 
 async def mevcut_kullaniciyi_getir(
     request: Request,
+    response: Response,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(
         _bearer_bilgisi,
     ),
@@ -75,6 +85,12 @@ async def mevcut_kullaniciyi_getir(
         request.state.aktif_rol = (
             secili_rol if secili_rol in etkin_rol_kodlari else None
         )
+        if request.headers.get("X-Session-Activity", "true").lower() not in {
+            "false",
+            "0",
+        }:
+            yenilenen_token, _ = erisim_tokeni_olustur(kullanici.id)
+            response.headers["X-Session-Token"] = yenilenen_token
         return kullanici
     except AppException as error:
         raise HTTPException(
@@ -231,3 +247,9 @@ async def get_operasyon_service(
     session: AsyncSession = Depends(get_db_session),
 ) -> AsyncGenerator[OperasyonService, None]:
     yield OperasyonService(session)
+
+
+async def get_garson_service(
+    session: AsyncSession = Depends(get_db_session),
+) -> AsyncGenerator[GarsonService, None]:
+    yield GarsonService(session)

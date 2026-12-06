@@ -282,7 +282,7 @@ class MusteriRepository:
 
     async def siparisleri_listele(
         self,
-        musteri_oturum_id: UUID,
+        masa_oturum_id: UUID,
     ) -> list[Order]:
         sonuc = await self.session.execute(
             select(Order)
@@ -291,7 +291,7 @@ class MusteriRepository:
                     OrderItem.secenekler
                 )
             )
-            .where(Order.musteri_oturum_id == musteri_oturum_id)
+            .where(Order.masa_oturum_id == masa_oturum_id)
             .order_by(Order.olusturma_tarihi.desc())
         )
         return list(sonuc.scalars().all())

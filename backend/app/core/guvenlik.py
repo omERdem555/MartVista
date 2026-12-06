@@ -10,6 +10,7 @@ from app.core.config import get_settings
 
 
 _parola_yoneticisi = PasswordHasher()
+ERISIM_BOSTA_KALMA_DAKIKASI = 30
 
 
 def parola_hashle(parola: str) -> str:
@@ -25,9 +26,7 @@ def parola_dogrula(parola_hashi: str, parola: str) -> bool:
 
 def erisim_tokeni_olustur(kullanici_id: UUID) -> tuple[str, int]:
     ayarlar = get_settings()
-    gecerlilik_suresi = timedelta(
-        minutes=ayarlar.auth_access_token_minutes,
-    )
+    gecerlilik_suresi = timedelta(minutes=ERISIM_BOSTA_KALMA_DAKIKASI)
     simdi = datetime.now(timezone.utc)
     payload: dict[str, Any] = {
         "sub": str(kullanici_id),

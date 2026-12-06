@@ -36,6 +36,10 @@ class SiparisService:
         if cart is None:
             raise AppException("Sepet bulunamadı.")
 
+        cart = await self.cart_repository.sepeti_kilitle(sepet_id)
+        if cart is None:
+            raise AppException("Sepet bulunamadı.")
+
         if cart.durum != CartStatus.AKTIF:
             raise AppException("Sepet aktif değil.")
 

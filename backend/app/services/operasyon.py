@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 from app.core.exceptions import AppException
 from app.models import (
     HesapIstegi,
+    DenetimKaydi,
     Kullanici,
     Masa,
     MasaOturumu,
@@ -77,10 +78,18 @@ class OperasyonService:
                 409,
             )
 
+        eski_durum = str(getattr(siparis.durum, "value", siparis.durum))
         siparis.durum = yeni_durum
         for kalem in siparis.kalemler:
             if kalem.durum != "IPTAL":
                 kalem.durum = yeni_durum
+        self.session.add(DenetimKaydi(
+            varlik_turu="SIPARIS",
+            varlik_id=siparis.id,
+            islem="DURUM_DEGISTI",
+            eski_deger={"durum": eski_durum},
+            yeni_deger={"durum": yeni_durum},
+        ))
         await self.session.flush()
         return self._siparis_cevabina_donustur(siparis)
 

@@ -27,6 +27,7 @@ from app.models.mixins import (
 )
 from app.models.siparis import Order, OrderItem, Siparis, SiparisKalemi
 from app.models.siparis_kalem_secenegi import SiparisKalemSecenegi
+from app.models.siparis_degisiklik_istegi import SiparisDegisiklikIstegi
 from app.models.odeme import Odeme
 from app.models.rol import Rol
 from app.models.hazirlama_istasyonu import PreparationStation
@@ -69,6 +70,7 @@ __all__ = [
     "Siparis",
     "SiparisKalemi",
     "SiparisKalemSecenegi",
+    "SiparisDegisiklikIstegi",
     "CartStatus",
     "OrderSource",
     "OrderStatus",

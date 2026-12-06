@@ -4,15 +4,15 @@ MartıVista Kafe Dijital Sipariş ve Operasyon Yönetim Sistemi backend uygulama
 
 ## Personel kimlik doğrulaması
 
-Faz 6 personel oturumlarında 30 dakika geçerli JWT erişim belirteci kullanır.
-Parolalar Argon2id ile hash'lenir. İsteklerde kullanıcı ve etkin rolleri
-veritabanından yeniden kontrol edilir; kullanıcı devre dışı bırakılırsa veya
-rolleri değiştirilirse değişiklik sonraki istekte uygulanır. JWT oturumları
-sunucuda saklanmadığından çıkış belirteci süresi dolana kadar iptal edilmez.
+Personel JWT oturumları kullanıcı etkinliği sürdükçe yenilenir ve 30 dakika boyunca
+kullanıcı işlemi olmazsa sona erer. Arka plan veri yenilemeleri bu süreyi
+uzatmaz. Parolalar Argon2id ile hash'lenir. Her istekte kullanıcı ve etkin rolleri
+veritabanından yeniden kontrol edilir; hesap devre dışı bırakılırsa veya rolleri
+değiştirilirse değişiklik sonraki istekte uygulanır. Oturum sunucuda tutulmaz;
+çıkış yapıldıktan sonra kopyalanmış bir belirteç en fazla 30 dakika içinde sona erer.
 
-1. Var olan `backend\.env` dosyasına `AUTH_SECRET_KEY` ve
-   `AUTH_ACCESS_TOKEN_MINUTES=30` ekleyin. Anahtar en az 32 karakter olmalıdır.
-   Benzersiz bir anahtar üretmek için:
+1. Var olan `backend\.env` dosyasında `AUTH_SECRET_KEY` bulunmalıdır.
+   Anahtar en az 32 karakter olmalıdır. Benzersiz bir anahtar üretmek için:
 
    ```powershell
    ..\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
@@ -103,8 +103,10 @@ eklenmemiştir.
 Müşteri oturumu anahtarı 12 saat geçerlidir ve veritabanında yalnızca SHA-256
 özeti tutulur. Eski, personel onayından geçmemiş müşteri oturumları
 `b46f7d2c19a8` migration'ıyla geçersiz olur. Müşteri ve personel arayüzleri
-`frontend/` altında birbirinden ayrıdır. Sipariş, bar ve mutfak operasyon
-uçları henüz tamamlanmadığından bu personel ekranları hazırlık durumunu gösterir.
+`frontend/` altında birbirinden ayrıdır. Garson müşteri değişiklik isteklerini
+yanıtlayabilir; talepler sipariş kalemine bağlanır ve kabul edildiğinde ürünün
+hazırlama istasyonunun kuyruğunda görünür. Bar ve mutfak kuyrukları aktif masa
+oturumlarındaki kendi ürünlerini 10 saniyede bir yeniler.
 
 Kayıt başvuruları `a187c9e64d20` migration'ıyla eklenen
 `kullanicilar.onay_bekliyor` alanıyla takip edilir. Yönetici portalındaki hesap
@@ -113,8 +115,8 @@ reddetme ise pasif tutup bekleyenler listesinden çıkarır.
 Yönetici panelindeki kullanıcı yönetimi alanından hesap rolleri düzenlenebilir,
 parola sıfırlanabilir veya hesap arşivlenebilir. Arşivlenen kayıtlar veritabanında
 korunur ancak kullanıcı listesinde gösterilmez ve giriş yapamaz. Parola
-sıfırlaması mevcut JWT oturumlarını sonlandırmaz; bu belirteçler en fazla
-`AUTH_ACCESS_TOKEN_MINUTES` süresi kadar geçerli kalır.
+sıfırlaması mevcut JWT oturumlarını sonlandırmaz. Etkin kullanıcı işlemleri
+belirteci yeniler; kullanıcı işlemi olmadan 30 dakika geçerse yeniden giriş gerekir.
 
 Giriş uç noktası IP başına dakikada en fazla 5 başarısız isteğe, kayıt uç
 noktası IP başına saatte en fazla 5 isteğe izin verir. Sınır aşıldığında API

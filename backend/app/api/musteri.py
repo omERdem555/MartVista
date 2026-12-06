@@ -21,7 +21,16 @@ from app.schemas.musteri import (
 )
 from app.services import OrderService
 from app.services.musteri import MusteriBaglami, MusteriService
-from app.api.dependencies import get_musteri_service, get_order_service
+from app.api.dependencies import (
+    get_garson_service,
+    get_musteri_service,
+    get_order_service,
+)
+from app.schemas.garson import (
+    MusteriSiparisDegisiklikIstegiCevap,
+    SiparisDegisiklikIstegiYazIste,
+)
+from app.services.garson import GarsonService
 
 
 router = APIRouter(prefix="/musteri", tags=["QR müşteri"])
@@ -210,18 +219,36 @@ async def musteri_siparislerini_listele(
     service: MusteriService = Depends(get_musteri_service),
 ) -> list[MusteriSiparisTakipCevap]:
     siparisler = await service.siparisleri_listele(baglam)
+    degisiklik_durumlari = await GarsonService(
+        service.session,
+    ).musteri_degisim_isteklerini_getir(baglam.oturum.id)
     return [
         MusteriSiparisTakipCevap(
             id=siparis.id,
+            kaynak=siparis.kaynak,
             durum=siparis.durum,
+            musteri_degistirebilir_mi=(
+                siparis.musteri_oturum_id == baglam.oturum.id
+            ),
             olusturma_tarihi=siparis.olusturma_tarihi,
+            degisiklik_istegi_durumu=degisiklik_durumlari.get(siparis.id),
             kalemler=[
                 SiparisKalemiTakipCevap(
                     id=kalem.id,
                     urun_adi=kalem.urun_adi,
                     birim_fiyat=kalem.birim_fiyat,
                     adet=kalem.adet,
+                    musteri_notu=kalem.musteri_notu,
                     durum=kalem.durum,
+                    degisiklikler=[
+                        {
+                            "id": istek.id,
+                            "aciklama": istek.aciklama,
+                            "durum": istek.durum,
+                        }
+                        for istek in kalem.degisiklik_istekleri
+                        if istek.durum in {"BEKLIYOR", "KABUL_EDILDI"}
+                    ],
                     secenekler=[
                         {
                             "urun_secenegi_id": secenek.urun_secenegi_id,
@@ -232,10 +259,30 @@ async def musteri_siparislerini_listele(
                     ],
                 )
                 for kalem in siparis.kalemler
+                if siparis.durum != "YENI" or kalem.durum != "IPTAL"
             ],
         )
         for siparis in siparisler
     ]
+
+
+@router.post(
+    "/siparisler/{siparis_id}/degisiklik-istekleri",
+    response_model=MusteriSiparisDegisiklikIstegiCevap,
+    status_code=status.HTTP_201_CREATED,
+)
+async def siparis_degisiklik_istegi_olustur(
+    siparis_id: UUID,
+    istek: SiparisDegisiklikIstegiYazIste,
+    baglam: MusteriBaglami = Depends(musteri_baglamini_getir),
+    service: GarsonService = Depends(get_garson_service),
+) -> dict[str, object]:
+    return await service.musteri_degisim_istegi_olustur(
+        siparis_id,
+        istek.siparis_kalemi_id,
+        baglam.oturum.id,
+        istek.aciklama,
+    )
 
 
 @router.post(

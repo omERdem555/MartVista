@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models import Cart, MasaOturumu, MusteriOturumu
+from app.models import Cart, CartItem, MasaOturumu, MusteriOturumu
 from app.models.enumlar import CartStatus
 from app.repositories.base import BaseRepository
 
@@ -67,6 +67,20 @@ class CartRepository(BaseRepository[Cart]):
         result = await self.session.execute(
             select(MusteriOturumu)
             .where(MusteriOturumu.id == musteri_oturumu_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return result.scalar_one_or_none()
+
+    async def sepeti_kilitle(self, sepet_id: UUID) -> Optional[Cart]:
+        result = await self.session.execute(
+            select(Cart)
+            .options(
+                selectinload(Cart.kalemler).selectinload(CartItem.secenekler),
+                selectinload(Cart.kalemler).selectinload(CartItem.urun),
+                selectinload(Cart.musteri_oturumu),
+            )
+            .where(Cart.id == sepet_id)
             .with_for_update()
             .execution_options(populate_existing=True)
         )

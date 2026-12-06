@@ -122,12 +122,17 @@ class SiparisKalemiTakipCevap(BaseModel):
     urun_adi: str
     birim_fiyat: Decimal
     adet: int
+    musteri_notu: Optional[str]
     durum: str
     secenekler: list[SepetKalemSecenegiCevap]
+    degisiklikler: list[dict[str, object]]
 
 
 class MusteriSiparisTakipCevap(BaseModel):
     id: UUID
+    kaynak: str
     durum: str
+    musteri_degistirebilir_mi: bool
     olusturma_tarihi: datetime
     kalemler: list[SiparisKalemiTakipCevap]
+    degisiklik_istegi_durumu: Optional[str] = None

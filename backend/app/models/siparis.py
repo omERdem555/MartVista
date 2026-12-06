@@ -15,6 +15,7 @@ from app.models.enumlar import (
 if TYPE_CHECKING:
     from app.models.masa_oturumu import MasaOturumu
     from app.models.siparis_kalem_secenegi import SiparisKalemSecenegi
+    from app.models.siparis_degisiklik_istegi import SiparisDegisiklikIstegi
     from app.models.urun import Product
 
 
@@ -116,12 +117,17 @@ class SiparisKalemi(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         cascade="all, delete-orphan",
         lazy="selectin",
     )
+    degisiklik_istekleri: Mapped[list["SiparisDegisiklikIstegi"]] = relationship(
+        "SiparisDegisiklikIstegi",
+        back_populates="siparis_kalemi",
+        lazy="selectin",
+    )
 
     __table_args__ = (
         CheckConstraint(
             "birim_fiyat >= 0",
         ),
-        CheckConstraint("adet > 0"),
+        CheckConstraint("adet > 0 AND adet <= 99"),
         CheckConstraint(
             "durum IN ('YENI', 'HAZIRLANIYOR', 'HAZIR', 'TESLIM_EDILDI', 'IPTAL')",
         ),

@@ -1,6 +1,6 @@
 import hashlib
 from decimal import Decimal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -286,6 +286,142 @@ async def test_qr_musteri_akisi_ve_personel_onayi() -> None:
                     ilk_siparis_takibi["kalemler"][0]["secenekler"][0]["ad"]
                     == "Ekstra"
                 )
+
+                garson_masalari = await client.get(
+                    "/api/garson/masalar",
+                    headers=garson_basliklari,
+                )
+                assert garson_masalari.status_code == 200
+                kasa_garson_erisim_yok = await client.get(
+                    "/api/garson/masalar",
+                    headers=kasa_basliklari,
+                )
+                assert kasa_garson_erisim_yok.status_code == 403
+                garson_masasi = next(
+                    masa_sonucu
+                    for masa_sonucu in garson_masalari.json()
+                    if masa_sonucu["masa_id"] == str(masa.id)
+                )
+                manuel_siparis = await client.post(
+                    (
+                        "/api/garson/oturumlar/"
+                        f"{garson_masasi['masa_oturumu_id']}/siparisler"
+                    ),
+                    headers=garson_basliklari,
+                    json={
+                        "kalemler": [{
+                            "urun_id": str(urun.id),
+                            "adet": 1,
+                            "urun_secenegi_idleri": [str(secenek.id)],
+                        }],
+                    },
+                )
+                assert manuel_siparis.status_code == 201
+                assert manuel_siparis.json()["kaynak"] == "GARSON"
+                assert Decimal(manuel_siparis.json()["toplam"]) == Decimal("14.50")
+                manuel_siparis_id = manuel_siparis.json()["id"]
+                masa_detayi = await client.get(
+                    f"/api/garson/oturumlar/{garson_masasi['masa_oturumu_id']}",
+                    headers=garson_basliklari,
+                )
+                assert masa_detayi.status_code == 200
+                assert any(
+                    siparis["id"] == manuel_siparis_id
+                    for siparis in masa_detayi.json()["siparisler"]
+                )
+
+                degisiklik_istegi = await client.post(
+                    f"/api/musteri/siparisler/{siparis_id}/degisiklik-istekleri",
+                    headers=musteri_basliklari,
+                    json={"aciklama": "Üründen bir adet olsun."},
+                )
+                assert degisiklik_istegi.status_code == 201
+                yinelenen_degisiklik_istegi = await client.post(
+                    f"/api/musteri/siparisler/{siparis_id}/degisiklik-istekleri",
+                    headers=musteri_basliklari,
+                    json={"aciklama": "Üründen bir adet olsun."},
+                )
+                assert yinelenen_degisiklik_istegi.status_code == 201
+                assert (
+                    yinelenen_degisiklik_istegi.json()["id"]
+                    == degisiklik_istegi.json()["id"]
+                )
+                garson_degisiklik_istekleri = await client.get(
+                    "/api/garson/degisiklik-istekleri",
+                    headers=garson_basliklari,
+                )
+                assert any(
+                    istek["id"] == degisiklik_istegi.json()["id"]
+                    for istek in garson_degisiklik_istekleri.json()
+                )
+                degisiklik_karari = await client.post(
+                    (
+                        "/api/garson/degisiklik-istekleri/"
+                        f"{degisiklik_istegi.json()['id']}/karar"
+                    ),
+                    headers=garson_basliklari,
+                    json={"karar": "KABUL_ET"},
+                )
+                assert degisiklik_karari.status_code == 204
+                degistirilmis_siparis = await client.put(
+                    f"/api/garson/siparisler/{siparis_id}",
+                    headers=garson_basliklari,
+                    json={
+                        "kalemler": [{
+                            "urun_id": str(urun.id),
+                            "adet": 1,
+                            "urun_secenegi_idleri": [str(secenek.id)],
+                        }],
+                    },
+                )
+                assert degistirilmis_siparis.status_code == 200
+                assert Decimal(degistirilmis_siparis.json()["toplam"]) == Decimal("14.50")
+                assert sum(
+                    kalem["durum"] == "IPTAL"
+                    for kalem in degistirilmis_siparis.json()["kalemler"]
+                ) == 1
+
+                hazira_alinan_siparis = await session.get(
+                    Order,
+                    UUID(manuel_siparis_id),
+                )
+                assert hazira_alinan_siparis is not None
+                hazira_alinan_siparis.durum = "HAZIR"
+                hazira_alinan_siparis.kalemler[0].durum = "HAZIR"
+                await session.flush()
+                teslim_edilen_siparis = await client.post(
+                    f"/api/garson/siparisler/{manuel_siparis_id}/teslim-et",
+                    headers=garson_basliklari,
+                )
+                assert teslim_edilen_siparis.status_code == 200
+                assert teslim_edilen_siparis.json()["durum"] == "TESLIM_EDILDI"
+                duzenleme_sonrasi_hazir = await client.put(
+                    f"/api/garson/siparisler/{manuel_siparis_id}",
+                    headers=garson_basliklari,
+                    json={"kalemler": [{
+                        "urun_id": str(urun.id),
+                        "adet": 1,
+                    }]},
+                )
+                assert duzenleme_sonrasi_hazir.status_code == 409
+
+                iptal_siparisi = await client.post(
+                    (
+                        "/api/garson/oturumlar/"
+                        f"{garson_masasi['masa_oturumu_id']}/siparisler"
+                    ),
+                    headers=garson_basliklari,
+                    json={"kalemler": [{
+                        "urun_id": str(urun.id),
+                        "adet": 1,
+                    }]},
+                )
+                assert iptal_siparisi.status_code == 201
+                iptal_cevabi = await client.delete(
+                    f"/api/garson/siparisler/{iptal_siparisi.json()['id']}",
+                    headers=garson_basliklari,
+                )
+                assert iptal_cevabi.status_code == 204
 
                 hesap_istegi = await client.post(
                     "/api/musteri/hesap-istegi",

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ApiError, api } from './api'
 import './MusteriArayuzu.css'
 
@@ -75,14 +75,19 @@ interface MasaAcmaDurumu {
 
 interface Siparis {
   id: string
+  kaynak: 'QR' | 'GARSON'
   durum: string
+  musteri_degistirebilir_mi: boolean
   olusturma_tarihi: string
+  degisiklik_istegi_durumu: string | null
   kalemler: {
     id: string
     urun_adi: string
     birim_fiyat: ParaDegeri
     adet: number
+    musteri_notu: string | null
     durum: string
+    degisiklikler: { id: string; aciklama: string; durum: string }[]
     secenekler: { ad: string; ek_fiyat: ParaDegeri }[]
   }[]
 }
@@ -147,6 +152,9 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
   const [siparisGonderiliyor, setSiparisGonderiliyor] = useState(false)
   const [hesapIstegiGonderiliyor, setHesapIstegiGonderiliyor] = useState(false)
   const [hesapIstendi, setHesapIstendi] = useState(false)
+  const [degisiklikNotlari, setDegisiklikNotlari] = useState<Record<string, string>>({})
+  const [degisiklikUrunleri, setDegisiklikUrunleri] = useState<Record<string, string>>({})
+  const [degisiklikIstegiGonderilen, setDegisiklikIstegiGonderilen] = useState<string | null>(null)
 
   const sepetAdedi = sepet?.durum === 'AKTIF'
     ? sepet.kalemler.reduce((toplam, kalem) => toplam + kalem.adet, 0)
@@ -455,6 +463,30 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
     }
   }
 
+  async function degisiklikIstegiGonder(event: FormEvent<HTMLFormElement>, siparisId: string, siparisKalemiId: string) {
+    event.preventDefault()
+    if (!musteriAnahtari || degisiklikIstegiGonderilen) return
+    const aciklama = degisiklikNotlari[siparisId]?.trim()
+    if (!aciklama) return
+    setHata('')
+    setBilgi('')
+    setDegisiklikIstegiGonderilen(siparisId)
+    try {
+      await api(`/musteri/siparisler/${siparisId}/degisiklik-istekleri`, {
+        method: 'POST',
+        headers: musteriBasliklari(musteriAnahtari),
+        body: JSON.stringify({ siparis_kalemi_id: siparisKalemiId, aciklama }),
+      })
+      setDegisiklikNotlari((notlar) => ({ ...notlar, [siparisId]: '' }))
+      await siparisleriYukle()
+      setBilgi('Değişiklik talebiniz garsona iletildi.')
+    } catch (error) {
+      setHata(error instanceof Error ? error.message : 'Değişiklik talebi iletilemedi.')
+    } finally {
+      setDegisiklikIstegiGonderilen(null)
+    }
+  }
+
   const seciliUrunToplami = seciliUrun
     ? (Number(seciliUrun.fiyat)
       + seciliUrun.secenekler
@@ -731,7 +763,11 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
               {siparisler.map((siparis) => (
                 <article className="customer-order-card" key={siparis.id}>
                   <div className="customer-order-card-heading">
-                    <div><small>{new Date(siparis.olusturma_tarihi).toLocaleString('tr-TR')}</small><strong>Sipariş #{siparis.id.slice(0, 8).toLocaleUpperCase('tr-TR')}</strong></div>
+                    <div>
+                      <small>{new Date(siparis.olusturma_tarihi).toLocaleString('tr-TR')}</small>
+                      <strong>{'Sipari\u015f #' + siparis.id.slice(0, 8).toLocaleUpperCase('tr-TR')}</strong>
+                      <span className={`customer-order-source ${siparis.kaynak === 'QR' ? 'customer-order-source-qr' : 'customer-order-source-waiter'}`}>{siparis.kaynak === 'QR' ? 'QR m\u00fc\u015fteri' : 'Garson manuel'}</span>
+                    </div>
                     <span className={siparis.durum === 'IPTAL' ? 'customer-order-status cancelled' : 'customer-order-status'}>
                       {durumAdlari[siparis.durum] ?? siparis.durum}
                     </span>
@@ -739,13 +775,78 @@ export default function MusteriArayuzu({ qrKodu }: Props) {
                   <ul>
                     {siparis.kalemler.map((kalem) => (
                       <li key={kalem.id}>
-                        <span><b>{kalem.adet} ×</b> {kalem.urun_adi}
+                        <span><b className="customer-order-item-quantity">{kalem.adet} ×</b><span className="customer-order-item-name">{kalem.urun_adi}</span>
                           {kalem.secenekler.length > 0 && <small>{kalem.secenekler.map((secenek) => secenek.ad).join(' · ')}</small>}
+                          {kalem.musteri_notu && <small>Not: {kalem.musteri_notu}</small>}
+                          {kalem.degisiklikler.map((degisiklik) => (
+                            <small key={degisiklik.id}>{degisiklik.durum === 'BEKLIYOR' ? 'Değişiklik (onay bekliyor): ' : 'Değişiklik: '}{degisiklik.aciklama}</small>
+                          ))}
                         </span>
                         <small>{durumAdlari[kalem.durum] ?? kalem.durum}</small>
                       </li>
                     ))}
                   </ul>
+                  {siparis.durum === 'YENI' && siparis.musteri_degistirebilir_mi && (
+                    <details className="customer-change-request">
+                      <summary>Siparişinizde değişiklik isteyin</summary>
+                      {siparis.degisiklik_istegi_durumu === 'BEKLIYOR' ? (
+                        <p className="customer-change-request-status">
+                          Değişiklik talebiniz garson yanıtını bekliyor.
+                        </p>
+                      ) : (
+                        <form
+                          className="customer-change-request-form"
+                          onSubmit={(event) => void degisiklikIstegiGonder(
+                            event,
+                            siparis.id,
+                            degisiklikUrunleri[siparis.id] ?? siparis.kalemler.find((kalem) => kalem.durum !== 'IPTAL')?.id ?? '',
+                          )}
+                        >
+                          {siparis.degisiklik_istegi_durumu && (
+                            <p className="customer-change-request-status">
+                              {siparis.degisiklik_istegi_durumu === 'KABUL_EDILDI'
+                                ? 'Önceki talebiniz kabul edildi.'
+                                : 'Önceki talebiniz reddedildi.'}
+                            </p>
+                          )}
+                          <label htmlFor={`degisiklik-urunu-${siparis.id}`}>Değişiklik yapılacak ürün</label>
+                          <select
+                            id={`degisiklik-urunu-${siparis.id}`}
+                            aria-label="Değişiklik yapılacak ürün"
+                            required
+                            value={degisiklikUrunleri[siparis.id] ?? siparis.kalemler.find((kalem) => kalem.durum !== 'IPTAL')?.id ?? ''}
+                            onChange={(event) => setDegisiklikUrunleri((urunler) => ({
+                              ...urunler,
+                              [siparis.id]: event.target.value,
+                            }))}
+                          >
+                            {siparis.kalemler.filter((kalem) => kalem.durum !== 'IPTAL').map((kalem) => (
+                              <option key={kalem.id} value={kalem.id}>{kalem.adet} × {kalem.urun_adi}</option>
+                            ))}
+                          </select>
+                          <textarea
+                            id={`degisiklik-${siparis.id}`}
+                            maxLength={1000}
+                            required
+                            rows={2}
+                            value={degisiklikNotlari[siparis.id] ?? ''}
+                            onChange={(event) => setDegisiklikNotlari((notlar) => ({
+                              ...notlar,
+                              [siparis.id]: event.target.value,
+                            }))}
+                            placeholder="Örn. içeceği şekersiz alabilir miyim?"
+                          />
+                          <button
+                            className="customer-change-request-button"
+                            type="submit"
+                            disabled={degisiklikIstegiGonderilen === siparis.id}
+                          >
+                            {degisiklikIstegiGonderilen === siparis.id ? 'İletiliyor…' : 'Garsona ilet'}
+                          </button>
+                        </form>
+                      )}
+                    </details>
+                  )}
                 </article>
               ))}
             </div>
