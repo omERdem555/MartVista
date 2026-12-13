@@ -57,6 +57,10 @@ export interface RealtimeEvent {
 }
 
 function realtimeUrl(path: string): string {
+  if (import.meta.env.PROD) {
+    return `wss://martvista.onrender.com/api/ws/${path}`
+  }
+
   const scheme = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
   return `${scheme}//${window.location.host}/api/ws/${path}`
 }
