@@ -473,7 +473,6 @@ export default function GarsonPaneli({ token, page, onNavigate }: Props) {
                                   {kalem.secenekler.length > 0 && <small>{kalem.secenekler.map((secenek) => secenek.ad).join(' · ')}</small>}
                                   {kalem.musteri_notu && <small>Not: {kalem.musteri_notu}</small>}
                                   {kalem.degisiklikler.map((degisiklik) => <small key={degisiklik.id}>{degisiklik.durum === 'BEKLIYOR' ? 'Değişiklik (onay bekliyor): ' : 'Değişiklik: '}{degisiklik.aciklama}</small>)}
-                                  <small>{durumAdlari[kalem.durum] ?? kalem.durum}</small>
                                 </span>
                               </li>
                             ))}

@@ -90,7 +90,6 @@ export default function IstasyonPaneli({ token, baslik }: { token: string; basli
                       {kalem.degisiklikler.map((degisiklik, index) => <small key={`${kalem.id}-change-${index}`}>Değişiklik: {degisiklik}</small>)}
                       {kalem.musteri_notu && <small>Not: {kalem.musteri_notu}</small>}
                     </span>
-                    <span className="status-pill">{durumAdlari[kalem.durum] ?? kalem.durum}</span>
                     {kalem.durum === 'YENI' && (
                       <button className="secondary-button" disabled={islemdekiKalem !== null} onClick={() => void kalemDurumunuIlerle(kalem)}>
                         {islemdekiKalem === kalem.id ? 'Güncelleniyor…' : 'Hazırlanıyor'}
