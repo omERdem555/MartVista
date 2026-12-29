@@ -508,6 +508,19 @@ function LoginEkrani({
   onRegister,
   onSubmit,
 }: LoginEkraniProps) {
+  const [yavasAcilis, setYavasAcilis] = useState(false)
+
+  useEffect(() => {
+    if (!yukleniyor) {
+      setYavasAcilis(false)
+      return
+    }
+    const zamanlayici = window.setTimeout(() => {
+      setYavasAcilis(true)
+    }, 3000)
+    return () => window.clearTimeout(zamanlayici)
+  }, [yukleniyor])
+
   return (
     <main className="auth-layout">
       <section className="auth-aside">
@@ -580,9 +593,18 @@ function LoginEkrani({
             </div>
 
             <button className="primary-button login-submit" disabled={yukleniyor}>
-              {yukleniyor ? 'Giriş doğrulanıyor…' : 'Giriş yap'}
+              {yukleniyor
+                ? yavasAcilis
+                  ? 'Sistem hazırlanıyor…'
+                  : 'Giriş doğrulanıyor…'
+                : 'Giriş yap'}
               {!yukleniyor && <span aria-hidden="true">→</span>}
             </button>
+            {yavasAcilis && (
+              <p className="login-intro" role="status" style={{ marginTop: '0.75rem', marginBottom: 0 }}>
+                Sistem hazırlanıyor, ilk açılış biraz zaman alabilir…
+              </p>
+            )}
           </form>
 
             <div className="auth-switch">
