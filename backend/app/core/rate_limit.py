@@ -32,6 +32,15 @@ KIMLIK_RATE_LIMITLERI = {
     ),
 }
 
+QR_OTURUM_RATE_LIMITI = RateLimitRule(
+    limit=20,
+    window_seconds=60,
+    message=(
+        "Çok fazla QR masa giriş denemesi. "
+        "Lütfen bir dakika sonra yeniden deneyin."
+    ),
+)
+
 
 class InMemoryRateLimiter:
     def __init__(self, maximum_buckets: int = 10000) -> None:

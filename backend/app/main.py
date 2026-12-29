@@ -9,7 +9,11 @@ from app.api.router import api_router
 from app.core.config import get_settings
 from app.core.exceptions import AppException
 from app.core.logging import configure_logging
-from app.core.rate_limit import KIMLIK_RATE_LIMITLERI, InMemoryRateLimiter
+from app.core.rate_limit import (
+    KIMLIK_RATE_LIMITLERI,
+    QR_OTURUM_RATE_LIMITI,
+    InMemoryRateLimiter,
+)
 from app.core.urun_gorselleri import urun_gorsel_dizini
 from app.db.session import AsyncSessionLocal, get_db_session
 from app.models import SistemEtkinligi
@@ -47,6 +51,12 @@ async def kimlik_isteklerini_sinirla(
         return await call_next(request)
 
     rule = KIMLIK_RATE_LIMITLERI.get(request.url.path)
+    if (
+        rule is None
+        and request.url.path.startswith("/api/musteri/qr/")
+        and request.url.path.endswith("/oturum")
+    ):
+        rule = QR_OTURUM_RATE_LIMITI
     if rule is None:
         return await call_next(request)
 
